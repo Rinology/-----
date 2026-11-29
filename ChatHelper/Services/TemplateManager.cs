@@ -196,14 +196,17 @@ public class TemplateManager
             return (true, $"내 PC 목록({DataSourceResolver.ActiveName}) {Templates.Count}개 불러옴");
         }
 
+        if (DataSourceResolver.Active == null)
+        {
+            Templates.Clear();
+            TemplatesSynced?.Invoke();
+            return (false, "사용할 스프레드시트가 아직 선택/승인되지 않았습니다. [시트 구독 / 추가 요청]에서 사용할 시트를 먼저 추가하거나 관리자에게 구독 승인을 요청해 주세요.");
+        }
+
         var url = DataSourceResolver.TemplateUrl;
         if (string.IsNullOrWhiteSpace(url))
         {
-            url = _configManager.Config.RemoteCsvUrl?.Trim();
-        }
-        if (string.IsNullOrWhiteSpace(url))
-        {
-            url = DefaultTemplateSheetUrl;
+            return (false, "선택된 스프레드시트 주소를 확인할 수 없습니다.");
         }
 
         for (int attempt = 1; attempt <= 2; attempt++)

@@ -143,6 +143,19 @@ public partial class MainWindow : Window
         _ = Task.Run(async () =>
         {
             await DataSourceResolver.RefreshRemoteProfilesAsync();
+
+            if (!DataSourceResolver.HasAnyAccessibleSheet)
+            {
+                AddStatusLog("📢 승인/연결된 스프레드시트가 없습니다. 사용할 시트를 구독 요청하거나 추가해 주세요.");
+                _ = Dispatcher.BeginInvoke(() =>
+                {
+                    UpdateStatusUi();
+                    ShowNoticeBadge("📢 사용할 시트를 추가/구독 요청하세요", "#D97706");
+                    OpenControlPanel(openSubscriptionOnboarding: true);
+                });
+                return;
+            }
+
             var (success, syncMsg) = await _templateManager.SyncFromRemoteAsync();
             AddStatusLog(success ? $"✅ 시트 불러오기 완료 ({_templateManager.Templates.Count}개)" : $"⚠️ 시트 불러오기 실패: {syncMsg}");
             // 템플릿이 이미 로컬/원격으로 정상 로드되어 있으면 오프라인 경고를 띄우지 않음
@@ -1143,7 +1156,9 @@ public partial class MainWindow : Window
         TxtRollingTicker.Text = $"{trigger}{item.Keyword}  ➔  {item.Title}";
     }
 
-    private void OpenControlPanel()
+    private void OpenControlPanel() => OpenControlPanel(openSubscriptionOnboarding: false);
+
+    private void OpenControlPanel(bool openSubscriptionOnboarding)
     {
         if (Win32Api.IsValidTargetWindow(out var currentFg))
         {
@@ -1181,6 +1196,10 @@ public partial class MainWindow : Window
                 _consultationMemoWindow.ApplyOpacity();
                 UpdateStatusUi();
             };
+        }
+        if (openSubscriptionOnboarding || !DataSourceResolver.HasAnyAccessibleSheet)
+        {
+            _controlPanelWindow.OpenSheetSubscriptionPanel(showOnboardingGuide: true);
         }
         _controlPanelWindow.Topmost = true;
         _controlPanelWindow.Show();

@@ -8,58 +8,118 @@ namespace ChatHelper.Services;
 /// <summary>
 /// 현재 활성 프로필 기준으로 읽기/쓰기 대상 시트를 결정한다.
 /// 프로필 출처(우선순위):
-/// 1) GAS(doGet?action=profiles) 에서 내려받는 중앙 프로필 목록 (방법 B)
-/// 2) .env 에 등록된 PROFILE_<키>_NAME (있을 경우)
-/// 3) 사용자가 제어판 고급 설정에서 직접 추가한 프로필 (config.json)
+/// 1) GAS(doGet?action=profiles) 에서 내려받는 승인된/개인 프로필 목록
+/// 2) .env 에 등록된 PROFILE_<키>_NAME (있을 경우, 허용된 경우만)
+/// 3) 사용자가 직접 추가한 로컬/개인 프로필 (config.json)
+/// ※ 초기 기본 동작 시 승인된 시트도 없고 본인이 추가한 시트도 없으면 Active 가 null 이 되어
+///   반드시 사용할 스프레드시트를 추가하거나 관리자에게 구독/추가 요청을 해야 동작한다.
 /// </summary>
 public static class DataSourceResolver
 {
-    public const string DefaultProfileName = "기본(.env)";
+    public const string DefaultProfileName = "시트 미선택 (추가/구독 필요)";
     public const string DefaultTemplateTab = "채팅템플릿";
     public const string DefaultGlossaryTab = "용어집";
     public const string DefaultAiRulesTab = "톤앤매너";
 
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
+    private static readonly string[] BuiltInAdminIds = { "admin", "taerin", "master", "manager" };
+
     public static ConfigManager? Config { get; set; }
     public static List<DataSourceProfile> RemoteProfiles { get; private set; } = new();
+    public static List<CatalogSheetItem> CatalogProfiles { get; private set; } = GetFallbackCatalog();
+    public static List<SheetSubscriptionRequest> MyRequests { get; private set; } = new();
+    public static bool IsCurrentUserAdmin { get; private set; } = false;
+
     private static string _allowedProfilesRaw = string.Empty;
 
-    /// <summary>로그인한 계정의 허용 프로필 문자열 설정 (비어 있거나 ALL/* 이면 전체 허용)</summary>
-    public static void SetAllowedProfiles(string? allowedProfiles)
+    public static List<CatalogSheetItem> GetFallbackCatalog() => new()
+    {
+        new CatalogSheetItem
+        {
+            Name = "물류",
+            SpreadsheetUrl = "https://docs.google.com/spreadsheets/d/1Kl2JYtMEVXaHmNNXPNKthTql72JbCFCDzCo8qeUYEQc/edit?gid=1212205674#gid=1212205674",
+            TemplateTab = "채팅템플릿",
+            Description = "물류/출고/송장/배송 안내 공용 템플릿 시트",
+            Status = "AVAILABLE"
+        },
+        new CatalogSheetItem
+        {
+            Name = "CS상담",
+            SpreadsheetUrl = "https://docs.google.com/spreadsheets/d/1SujJ-kGiRK1LQS3QK6zXkwD5PEpL7nwpr-QBs8K-S1A/edit?gid=1212205674#gid=1212205674",
+            TemplateTab = "채팅템플릿",
+            Description = "고객센터 CS 상담/환불/교환/AS 안내 공용 시트",
+            Status = "AVAILABLE"
+        },
+        new CatalogSheetItem
+        {
+            Name = "아주웰수면센터",
+            SpreadsheetUrl = "https://docs.google.com/spreadsheets/d/1OAn05uGzhSqDx3EVWq0MmlD1qMr8Kc0dFnV4zNazImI/edit?gid=0#gid=0",
+            TemplateTab = "채팅템플릿",
+            Description = "아주웰수면센터 상담 전용 템플릿 시트",
+            Status = "AVAILABLE"
+        }
+    };
+
+    /// <summary>로그인한 계정의 허용 프로필 문자열 설정 (비어 있으면 미구독/미승인 상태로 취급)</summary>
+    public static void SetAllowedProfiles(string? allowedProfiles, string? userId = null, string? plan = null)
     {
         _allowedProfilesRaw = allowedProfiles?.Trim() ?? string.Empty;
+        string uid = (userId ?? Config?.Config.CurrentUserId ?? "").Trim();
+        bool isAdminId = BuiltInAdminIds.Any(a => string.Equals(a, uid, StringComparison.OrdinalIgnoreCase));
+        bool isAdminPlan = !string.IsNullOrWhiteSpace(plan) &&
+                           (plan.Contains("admin", StringComparison.OrdinalIgnoreCase) || plan.Contains("관리자"));
+        IsCurrentUserAdmin = isAdminId || isAdminPlan;
     }
 
     public static bool IsProfileAllowed(string? profileName)
     {
-        if (!string.IsNullOrWhiteSpace(profileName))
-        {
-            if (RemoteProfiles.Any(r => r.IsPersonal && string.Equals(r.Name, profileName, StringComparison.OrdinalIgnoreCase)))
-                return true;
-            if (Config?.Config.DataSourceProfiles.Any(u => string.Equals(u.Name, profileName, StringComparison.OrdinalIgnoreCase)) == true)
-                return true;
-        }
-        if (string.IsNullOrWhiteSpace(_allowedProfilesRaw)) return true;
+        if (string.IsNullOrWhiteSpace(profileName)) return false;
+
+        // 1) 본인이 추가한 클라우드 개인 시트 또는 로컬 PC 시트는 항상 허용
+        if (RemoteProfiles.Any(r => r.IsPersonal && string.Equals(r.Name, profileName, StringComparison.OrdinalIgnoreCase)))
+            return true;
+        if (Config?.Config.DataSourceProfiles.Any(u => string.Equals(u.Name, profileName, StringComparison.OrdinalIgnoreCase)) == true)
+            return true;
+
+        // 2) 관리자는 전체 허용
+        if (IsCurrentUserAdmin) return true;
+
+        // 3) GAS 서버(action=profiles 또는 catalog)에서 이미 APPROVED 상태로 내려준 시트는 허용
+        if (CatalogProfiles.Any(c =>
+                string.Equals(c.Name, profileName, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(c.Status, "APPROVED", StringComparison.OrdinalIgnoreCase)))
+            return true;
+
+        // 4) 사용자 시트의 allowed_profiles 컬럼 검사 (비어 있으면 기본 미허용 -> 반드시 구독 승인 또는 시트 추가 필요!)
+        if (string.IsNullOrWhiteSpace(_allowedProfilesRaw)) return false;
+        if (_allowedProfilesRaw.Equals("NONE", StringComparison.OrdinalIgnoreCase) ||
+            _allowedProfilesRaw == "-" || _allowedProfilesRaw == "미지정")
+            return false;
         if (_allowedProfilesRaw.Equals("ALL", StringComparison.OrdinalIgnoreCase) ||
             _allowedProfilesRaw == "*" || _allowedProfilesRaw == "전체")
             return true;
-        if (string.IsNullOrWhiteSpace(profileName)) return false;
 
         var tokens = _allowedProfilesRaw.Split(new[] { ',', ';', '/', '|' }, StringSplitOptions.RemoveEmptyEntries);
         return tokens.Any(t => string.Equals(t.Trim(), profileName.Trim(), StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>현재 유저가 사용할 수 있는(승인된 공용 시트 또는 본인이 추가한 시트) 시트가 최소 1개라도 있는지 여부</summary>
+    public static bool HasAnyAccessibleSheet => GetAllProfiles().Count > 0;
 
     /// <summary>활성 프로필이 바뀌었거나 수정되어 재동기화가 필요할 때 발생.</summary>
     public static event Action? ProfileChanged;
 
     public static void RaiseChanged() => ProfileChanged?.Invoke();
 
-    /// <summary>GAS ?action=profiles 에서 중앙 프로필 목록을 받아온다. 실패 시 기존 목록 유지.</summary>
+    /// <summary>GAS ?action=profiles &amp; ?action=catalog 에서 승인된 프로필과 구독 카탈로그를 함께 받아온다.</summary>
     public static async Task<bool> RefreshRemoteProfilesAsync(CancellationToken ct = default)
     {
         string webhook = WebhookUrl;
         if (string.IsNullOrWhiteSpace(webhook)) return false;
+
+        // 카탈로그(관리자가 아는 시트 목록 + 구독 상태) 먼저 갱신
+        await RefreshCatalogAsync(ct);
 
         try
         {
@@ -73,8 +133,10 @@ public static class DataSourceResolver
             var list = JsonSerializer.Deserialize<List<DataSourceProfile>>(json, JsonOpts);
             if (list == null) return false;
 
+            // 구버전 GAS(v4)가 배포되어 있을 때도 클라이언트 측 구독 권한 필터(IsProfileAllowed)로 이중 검증
             RemoteProfiles = list
                 .Where(p => !string.IsNullOrWhiteSpace(p.Name) && !string.IsNullOrWhiteSpace(ExtractId(p.SpreadsheetUrl)))
+                .Where(p => p.IsPersonal || IsProfileAllowed(p.Name))
                 .ToList();
             return true;
         }
@@ -82,6 +144,194 @@ public static class DataSourceResolver
         {
             AppLogger.Warn("DataSourceResolver", "GAS 프로필 목록 조회 실패 (기존 설정 사용)", ex);
             return false;
+        }
+    }
+
+    /// <summary>관리자가 지정한 전체 공용 시트 카탈로그 및 내 구독/승인 대기 상태를 조회한다.</summary>
+    public static async Task<bool> RefreshCatalogAsync(CancellationToken ct = default)
+    {
+        string webhook = WebhookUrl;
+        if (string.IsNullOrWhiteSpace(webhook)) return false;
+
+        try
+        {
+            string sep = webhook.Contains('?') ? "&" : "?";
+            string uid = Config?.Config.CurrentUserId?.Trim() ?? "";
+            string uidQuery = string.IsNullOrEmpty(uid) ? "" : $"&userId={Uri.EscapeDataString(uid)}";
+            string json = await HttpService.ExternalClient.GetStringAsync(
+                $"{webhook}{sep}action=catalog&token={Uri.EscapeDataString(ApiToken)}{uidQuery}", ct);
+
+            if (!string.IsNullOrWhiteSpace(json) && json.TrimStart().StartsWith("{"))
+            {
+                var dto = JsonSerializer.Deserialize<CatalogResponseDto>(json, JsonOpts);
+                if (dto != null && dto.Catalog.Count > 0)
+                {
+                    CatalogProfiles = dto.Catalog;
+                    MyRequests = dto.MyRequests ?? new List<SheetSubscriptionRequest>();
+                    if (dto.IsAdmin) IsCurrentUserAdmin = true;
+                    return true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("DataSourceResolver", "GAS 카탈로그 조회 폴백 사용", ex);
+        }
+
+        // GAS v5 재배포 전이라도 기본 3개 카탈로그(물류/CS상담/아주웰수면센터)를 표시하고 로컬 권한으로 상태 계산
+        var fallback = GetFallbackCatalog();
+        foreach (var item in fallback)
+        {
+            item.Status = IsProfileAllowed(item.Name) ? "APPROVED" : "AVAILABLE";
+        }
+        CatalogProfiles = fallback;
+        return false;
+    }
+
+    /// <summary>
+    /// 공용 시트 구독 요청 또는 새 스프레드시트 추가 요청을 GAS에 등록하고 관리자에게 웹훅 메시지를 발송한다.
+    /// </summary>
+    public static async Task<(bool Success, string Message, bool WebhookSent)> RequestSheetSubscriptionAsync(
+        string userId,
+        string profileName,
+        string spreadsheetUrl = "",
+        string templateTab = "채팅템플릿",
+        string requestType = "SUBSCRIBE",
+        string memo = "")
+    {
+        string webhook = WebhookUrl;
+        if (string.IsNullOrWhiteSpace(webhook))
+            return (false, "GAS 웹앱 URL이 설정되어 있지 않습니다.", false);
+        if (string.IsNullOrWhiteSpace(userId))
+            return (false, "로그인된 사용자 아이디가 없습니다.", false);
+        if (string.IsNullOrWhiteSpace(profileName))
+            return (false, "요청할 시트 이름을 선택하거나 입력해 주세요.", false);
+
+        try
+        {
+            var payload = new
+            {
+                action = "request_subscription",
+                token = ApiToken,
+                userId = userId.Trim(),
+                requestType = requestType.Trim(),
+                profileName = profileName.Trim(),
+                spreadsheetUrl = spreadsheetUrl.Trim(),
+                templateTab = string.IsNullOrWhiteSpace(templateTab) ? DefaultTemplateTab : templateTab.Trim(),
+                memo = memo.Trim()
+            };
+            var content = new System.Net.Http.StringContent(
+                JsonSerializer.Serialize(payload), System.Text.Encoding.UTF8, "application/json");
+            var resp = await HttpService.ExternalClient.PostAsync(webhook, content);
+            string body = (await resp.Content.ReadAsStringAsync()).Trim();
+
+            if (resp.IsSuccessStatusCode && body.StartsWith("{"))
+            {
+                using var doc = JsonDocument.Parse(body);
+                bool ok = doc.RootElement.TryGetProperty("ok", out var okProp) && okProp.GetBoolean();
+                bool whSent = doc.RootElement.TryGetProperty("webhookSent", out var whProp) && whProp.GetBoolean();
+                string msg = doc.RootElement.TryGetProperty("message", out var msgProp)
+                    ? (msgProp.GetString() ?? "요청 완료")
+                    : "관리자에게 승인 요청을 보냈습니다.";
+                await RefreshRemoteProfilesAsync();
+                return (ok, msg, whSent);
+            }
+
+            if (resp.IsSuccessStatusCode && body.Equals("OK", StringComparison.OrdinalIgnoreCase))
+            {
+                await RefreshRemoteProfilesAsync();
+                return (true, "관리자에게 승인 요청을 보냈습니다.", true);
+            }
+
+            return (false, AppLogger.SummarizeResponse(body), false);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"요청 전송 오류: {ex.Message}", false);
+        }
+    }
+
+    /// <summary>관리자에게 즉시 웹훅 메시지(시트 추가 요청/승인 독촉/문의)를 발송한다.</summary>
+    public static async Task<(bool Success, string Message)> SendAdminWebhookMessageAsync(
+        string userId,
+        string profileName,
+        string spreadsheetUrl,
+        string memo,
+        string requestType = "SUBSCRIBE")
+    {
+        var (ok, msg, _) = await RequestSheetSubscriptionAsync(
+            userId,
+            string.IsNullOrWhiteSpace(profileName) ? "시트 추가/구독 승인 요청" : profileName,
+            spreadsheetUrl,
+            DefaultTemplateTab,
+            requestType,
+            memo);
+        return (ok, msg);
+    }
+
+    /// <summary>관리자 전용: 대기 중인 시트 구독/추가 승인 요청 목록을 조회한다.</summary>
+    public static async Task<List<SheetSubscriptionRequest>> GetPendingRequestsForAdminAsync(string statusFilter = "PENDING")
+    {
+        string webhook = WebhookUrl;
+        if (string.IsNullOrWhiteSpace(webhook)) return new List<SheetSubscriptionRequest>();
+
+        try
+        {
+            string sep = webhook.Contains('?') ? "&" : "?";
+            string json = await HttpService.ExternalClient.GetStringAsync(
+                $"{webhook}{sep}action=pending_requests&token={Uri.EscapeDataString(ApiToken)}&status={Uri.EscapeDataString(statusFilter)}");
+            if (!string.IsNullOrWhiteSpace(json) && json.TrimStart().StartsWith("["))
+            {
+                return JsonSerializer.Deserialize<List<SheetSubscriptionRequest>>(json, JsonOpts)
+                       ?? new List<SheetSubscriptionRequest>();
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("DataSourceResolver", "관리자 승인 대기 목록 조회 실패", ex);
+        }
+        return new List<SheetSubscriptionRequest>();
+    }
+
+    /// <summary>관리자 전용: 특정 사용자의 구독/시트 추가 요청을 원클릭 승인 또는 반려한다.</summary>
+    public static async Task<(bool Success, string Message)> ProcessSubscriptionRequestByAdminAsync(
+        string adminUserId,
+        SheetSubscriptionRequest req,
+        bool approve,
+        bool registerAsCatalog = false)
+    {
+        string webhook = WebhookUrl;
+        if (string.IsNullOrWhiteSpace(webhook))
+            return (false, "GAS 웹앱 URL이 설정되어 있지 않습니다.");
+
+        try
+        {
+            var payload = new
+            {
+                action = approve ? "approve_request" : "reject_request",
+                token = ApiToken,
+                adminUserId = adminUserId.Trim(),
+                requestId = req.RequestId,
+                targetUserId = req.UserId,
+                profileName = req.ProfileName,
+                registerAsCatalog
+            };
+            var content = new System.Net.Http.StringContent(
+                JsonSerializer.Serialize(payload), System.Text.Encoding.UTF8, "application/json");
+            var resp = await HttpService.ExternalClient.PostAsync(webhook, content);
+            string body = (await resp.Content.ReadAsStringAsync()).Trim();
+            if (resp.IsSuccessStatusCode && body.Equals("OK", StringComparison.OrdinalIgnoreCase))
+            {
+                await RefreshRemoteProfilesAsync();
+                return (true, approve
+                    ? $"✅ '{req.UserId}' 님의 '{req.ProfileName}' 시트 사용을 승인했습니다!"
+                    : $"🚫 '{req.UserId}' 님의 '{req.ProfileName}' 요청을 반려했습니다.");
+            }
+            return (false, AppLogger.SummarizeResponse(body));
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
         }
     }
 
@@ -114,7 +364,7 @@ public static class DataSourceResolver
         return list;
     }
 
-    /// <summary>GAS 중앙 목록 + .env 프리셋 + 사용자 프로필 중 현재 계정에 허용된 프로필만 반환.</summary>
+    /// <summary>GAS 승인 프로필 + .env 프리셋(승인된 것만) + 사용자 추가 프로필 중 현재 계정에 허용된 프로필만 반환.</summary>
     public static List<(DataSourceProfile Profile, string Source)> GetAllProfiles()
     {
         var result = new List<(DataSourceProfile, string)>();
@@ -147,7 +397,7 @@ public static class DataSourceResolver
                 if (found != null && (found.IsLocalOnly || !string.IsNullOrWhiteSpace(ExtractId(found.SpreadsheetUrl)))) return found;
             }
 
-            // 선택된 프로필이 없거나 권한이 없으면 허용된 첫 번째 프로필을 자동 선택
+            // 선택된 프로필이 없거나 권한이 없으면 허용된 첫 번째 프로필을 자동 선택 (하나도 없으면 null)
             return all.Count > 0 ? all[0].Profile : null;
         }
     }
@@ -156,17 +406,16 @@ public static class DataSourceResolver
     public static bool IsActiveLocalOnly =>
         Active != null && (Active.IsLocalOnly || string.IsNullOrWhiteSpace(ExtractId(Active.SpreadsheetUrl)));
 
-    // ---------- 읽기 URL ----------
-    public static string TemplateUrl => ResolveReadUrl(Active, p => TabOf(p.TemplateTab, DefaultTemplateTab), "TEMPLATE_SHEET_URL");
-    public static string GlossaryUrl => ResolveReadUrl(Active, p => TabOf(p.GlossaryTab, DefaultGlossaryTab), "GLOSSARY_SHEET_URL");
-    public static string AiRulesUrl => ResolveReadUrl(Active, p => TabOf(p.AiRulesTab, DefaultAiRulesTab), "AI_RULES_SHEET_URL");
+    // ---------- 읽기 URL (미승인 시트는 폴백 시트로 넘어가지 않고 빈 문자열 반환) ----------
+    public static string TemplateUrl => ResolveReadUrl(Active, p => TabOf(p.TemplateTab, DefaultTemplateTab));
+    public static string GlossaryUrl => ResolveReadUrl(Active, p => TabOf(p.GlossaryTab, DefaultGlossaryTab));
+    public static string AiRulesUrl => ResolveReadUrl(Active, p => TabOf(p.AiRulesTab, DefaultAiRulesTab));
 
-    private static string ResolveReadUrl(DataSourceProfile? p, Func<DataSourceProfile, string> tabSelector, string envFallbackKey)
+    private static string ResolveReadUrl(DataSourceProfile? p, Func<DataSourceProfile, string> tabSelector)
     {
-        if (p == null) return EnvService.Get(envFallbackKey);
+        if (p == null) return string.Empty;
         string tab = tabSelector(p);
 
-        // GAS 중앙 프로필이거나 Webhook 이 있으면 GAS doGet(read) 로 비공개 시트도 안전하게 읽음
         bool isRemote = RemoteProfiles.Any(r => string.Equals(r.Name, p.Name, StringComparison.OrdinalIgnoreCase));
         if (isRemote && !string.IsNullOrWhiteSpace(WebhookUrl))
             return BuildGasReadUrl(WebhookUrl, p.SpreadsheetUrl, tab);

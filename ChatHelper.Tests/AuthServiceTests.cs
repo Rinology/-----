@@ -70,6 +70,20 @@ public static class AuthServiceTests
             Assert(validUser != null, "Active user should not be null");
             Assert(authService.CurrentUser?.UserId == "active_user", "CurrentUser should be set to active_user");
             Assert(configManager.Config.CurrentUserId == "active_user", "CurrentUserId in config should be updated");
+
+            // 7. 초기 기본 상태(allowed_profiles 미지정)에서는 공용 시트 3개가 자동 허용되지 않고 반드시 구독 승인/시트 추가를 거쳐야 함
+            Assert(!DataSourceResolver.IsProfileAllowed("물류"), "Default user without allowed_profiles must NOT have automatic access to '물류'");
+            Assert(!DataSourceResolver.IsProfileAllowed("CS상담"), "Default user without allowed_profiles must NOT have automatic access to 'CS상담'");
+
+            // 8. 관리자가 '물류'를 구독 승인했을 때만 '물류' 시트가 허용됨
+            DataSourceResolver.SetAllowedProfiles("물류", "active_user", "VIP");
+            Assert(DataSourceResolver.IsProfileAllowed("물류"), "Subscribed user should be allowed to access '물류'");
+            Assert(!DataSourceResolver.IsProfileAllowed("CS상담"), "Unsubscribed sheet 'CS상담' should remain blocked");
+
+            // 9. 관리자 계정(taerin/admin)은 모든 카탈로그 시트 접근 가능
+            DataSourceResolver.SetAllowedProfiles("", "taerin", "Admin");
+            Assert(DataSourceResolver.IsCurrentUserAdmin, "taerin should be recognized as admin");
+            Assert(DataSourceResolver.IsProfileAllowed("물류") && DataSourceResolver.IsProfileAllowed("CS상담"), "Admin should have access to all catalog sheets");
         }
         finally
         {

@@ -210,7 +210,7 @@ public class AuthService
                 return (false, $"이용 기간이 만료되었습니다. (만료일: {user.ExpireDate:yyyy-MM-dd})\n연장 문의가 필요합니다.", user);
 
             CurrentUser = user;
-            DataSourceResolver.SetAllowedProfiles(user.AllowedProfiles);
+            DataSourceResolver.SetAllowedProfiles(user.AllowedProfiles, user.UserId, user.Plan);
             _configManager.Config.CurrentUserId = user.UserId;
             _configManager.Save();
 
