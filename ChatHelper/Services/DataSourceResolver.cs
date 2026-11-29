@@ -27,39 +27,11 @@ public static class DataSourceResolver
 
     public static ConfigManager? Config { get; set; }
     public static List<DataSourceProfile> RemoteProfiles { get; private set; } = new();
-    public static List<CatalogSheetItem> CatalogProfiles { get; private set; } = GetFallbackCatalog();
+    public static List<CatalogSheetItem> CatalogProfiles { get; private set; } = new();
     public static List<SheetSubscriptionRequest> MyRequests { get; private set; } = new();
     public static bool IsCurrentUserAdmin { get; private set; } = false;
 
     private static string _allowedProfilesRaw = string.Empty;
-
-    public static List<CatalogSheetItem> GetFallbackCatalog() => new()
-    {
-        new CatalogSheetItem
-        {
-            Name = "물류",
-            SpreadsheetUrl = "https://docs.google.com/spreadsheets/d/1Kl2JYtMEVXaHmNNXPNKthTql72JbCFCDzCo8qeUYEQc/edit?gid=1212205674#gid=1212205674",
-            TemplateTab = "채팅템플릿",
-            Description = "물류/출고/송장/배송 안내 공용 템플릿 시트",
-            Status = "AVAILABLE"
-        },
-        new CatalogSheetItem
-        {
-            Name = "CS상담",
-            SpreadsheetUrl = "https://docs.google.com/spreadsheets/d/1SujJ-kGiRK1LQS3QK6zXkwD5PEpL7nwpr-QBs8K-S1A/edit?gid=1212205674#gid=1212205674",
-            TemplateTab = "채팅템플릿",
-            Description = "고객센터 CS 상담/환불/교환/AS 안내 공용 시트",
-            Status = "AVAILABLE"
-        },
-        new CatalogSheetItem
-        {
-            Name = "아주웰수면센터",
-            SpreadsheetUrl = "https://docs.google.com/spreadsheets/d/1OAn05uGzhSqDx3EVWq0MmlD1qMr8Kc0dFnV4zNazImI/edit?gid=0#gid=0",
-            TemplateTab = "채팅템플릿",
-            Description = "아주웰수면센터 상담 전용 템플릿 시트",
-            Status = "AVAILABLE"
-        }
-    };
 
     /// <summary>로그인한 계정의 허용 프로필 문자열 설정 (비어 있으면 미구독/미승인 상태로 취급)</summary>
     public static void SetAllowedProfiles(string? allowedProfiles, string? userId = null, string? plan = null)
@@ -147,7 +119,7 @@ public static class DataSourceResolver
         }
     }
 
-    /// <summary>관리자가 지정한 전체 공용 시트 카탈로그 및 내 구독/승인 대기 상태를 조회한다.</summary>
+    /// <summary>채팅도우미 중앙 시트의 '프로필목록' 탭에 등록된 구독 가능 시트 목록 및 내 승인 상태를 조회한다.</summary>
     public static async Task<bool> RefreshCatalogAsync(CancellationToken ct = default)
     {
         string webhook = WebhookUrl;
@@ -164,9 +136,9 @@ public static class DataSourceResolver
             if (!string.IsNullOrWhiteSpace(json) && json.TrimStart().StartsWith("{"))
             {
                 var dto = JsonSerializer.Deserialize<CatalogResponseDto>(json, JsonOpts);
-                if (dto != null && dto.Catalog.Count > 0)
+                if (dto != null)
                 {
-                    CatalogProfiles = dto.Catalog;
+                    CatalogProfiles = dto.Catalog ?? new List<CatalogSheetItem>();
                     MyRequests = dto.MyRequests ?? new List<SheetSubscriptionRequest>();
                     if (dto.IsAdmin) IsCurrentUserAdmin = true;
                     return true;
@@ -175,16 +147,9 @@ public static class DataSourceResolver
         }
         catch (Exception ex)
         {
-            AppLogger.Warn("DataSourceResolver", "GAS 카탈로그 조회 폴백 사용", ex);
+            AppLogger.Warn("DataSourceResolver", "GAS 프로필목록 카탈로그 조회 실패", ex);
         }
 
-        // GAS v5 재배포 전이라도 기본 3개 카탈로그(물류/CS상담/아주웰수면센터)를 표시하고 로컬 권한으로 상태 계산
-        var fallback = GetFallbackCatalog();
-        foreach (var item in fallback)
-        {
-            item.Status = IsProfileAllowed(item.Name) ? "APPROVED" : "AVAILABLE";
-        }
-        CatalogProfiles = fallback;
         return false;
     }
 
