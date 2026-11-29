@@ -80,7 +80,7 @@
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="BtnOpenMemo" Content="임시메모" Style="{DynamicResource ThemeDockButtonStyle}" Padding="6,3"
-                                        ToolTip="임시메모(Alt+N) · 단어담기(\+M) · 클립보드(\+V) · 비우기(\+C)"
+                                        ToolTip="임시메모(Alt+N) · 드래그 선택 담기(Alt+M) · 클립보드(\+V) · 비우기(\+C)"
                                         Click="BtnOpenMemo_Click"/>
                                 <Button x:Name="BtnOpenCombiner" Content="Xenie" Style="{DynamicResource ThemeDockButtonStyle}" Padding="6,3"
                                         ToolTip="스무고개 조합기(\+N) · 최종입력(\+F)"

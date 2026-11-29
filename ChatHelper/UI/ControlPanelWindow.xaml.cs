@@ -30,8 +30,8 @@ public partial class ControlPanelWindow : Window
         InitializeComponent();
 
         var work = SystemParameters.WorkArea;
-        Width = Math.Min(1320, Math.Max(980, work.Width * 0.94));
-        Height = Math.Min(840, Math.Max(660, work.Height * 0.92));
+        Width = Math.Min(1080, Math.Max(920, work.Width * 0.88));
+        Height = Math.Min(760, Math.Max(620, work.Height * 0.88));
 
         try
         {
@@ -57,18 +57,9 @@ public partial class ControlPanelWindow : Window
         Dispatcher.BeginInvoke(() =>
         {
             _templatesObs = new ObservableCollection<TemplateItem>(_templateManager.Templates);
-            TxtCmdFilter_TextChanged(this, null!);
             LoadProfiles();
             LblStatusBar.Text = $"템플릿: {_templatesObs.Count}개 동기화됨 | 로그인: {_configManager.Config.CurrentUserId}";
         });
-    }
-
-    private void TxtContent_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (TxtContentLength != null && TxtContent != null)
-        {
-            TxtContentLength.Text = $"{TxtContent.Text.Length}자";
-        }
     }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -81,9 +72,8 @@ public partial class ControlPanelWindow : Window
 
     private void LoadData()
     {
-        // 1. 템플릿 목록 로드
+        // 1. 템플릿 개수 확인
         _templatesObs = new ObservableCollection<TemplateItem>(_templateManager.Templates);
-        DgTemplates.ItemsSource = _templatesObs;
 
         // 2. 단축키 설정 로드
         var cfg = _configManager.Config;
@@ -236,120 +226,6 @@ public partial class ControlPanelWindow : Window
         }
     }
 
-    // --- 템플릿 CRUD (필터 검색 + 구글 시트 즉시 동기화) ---
-    private void TxtCmdFilter_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        string q = TxtCmdFilter.Text.Trim();
-        if (string.IsNullOrEmpty(q))
-        {
-            DgTemplates.ItemsSource = _templatesObs;
-            return;
-        }
-        DgTemplates.ItemsSource = _templateManager.Search(q, "전체");
-    }
-
-    private void DgTemplates_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (DgTemplates.SelectedItem is TemplateItem item)
-        {
-            TxtKw.Text = item.Keyword;
-            TxtTitle.Text = item.Title;
-            TxtCat.Text = item.Category;
-            TxtContent.Text = item.Content;
-        }
-    }
-
-    private void DgTemplates_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        if (DgTemplates.SelectedItem is TemplateItem)
-        {
-            TxtContent.Focus();
-            TxtContent.CaretIndex = TxtContent.Text.Length;
-            LblStatusBar.Text = "우측 상세 편집기에서 내용을 수정한 뒤 [✏️ 수정 적용]을 누르세요.";
-        }
-    }
-
-    private async void BtnAdd_Click(object sender, RoutedEventArgs e)
-    {
-        if (string.IsNullOrWhiteSpace(TxtKw.Text) && string.IsNullOrWhiteSpace(TxtTitle.Text))
-        {
-            MessageBox.Show("단축어나 제목을 입력해 주세요.", "알림", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        var item = new TemplateItem
-        {
-            Keyword = TxtKw.Text.Trim(),
-            ContentKeyword = TxtKw.Text.Trim(),
-            Title = TxtTitle.Text.Trim(),
-            Category = string.IsNullOrWhiteSpace(TxtCat.Text) ? "일반" : TxtCat.Text.Trim(),
-            Content = TxtContent.Text
-        };
-
-        _templateManager.AddTemplate(item);
-        _templatesObs.Add(item);
-        BtnClearForm_Click(sender, e);
-        LblStatusBar.Text = $"⏳ '{item.Title}' 구글 시트에 추가 중...";
-        var (ok, msg) = await _templateManager.UploadTemplateToRemoteSheetAsync(item);
-        LblStatusBar.Text = ok ? $"✅ '{item.Title}' 시트 추가 완료!" : $"⚠️ 로컬 추가됨 (시트 오류: {msg})";
-    }
-
-    private async void BtnUpdate_Click(object sender, RoutedEventArgs e)
-    {
-        if (DgTemplates.SelectedItem is not TemplateItem selected)
-        {
-            MessageBox.Show("수정할 항목을 목록에서 먼저 선택해 주세요.", "알림", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        int idx = _templatesObs.IndexOf(selected);
-        if (idx < 0) idx = _templateManager.Templates.IndexOf(selected);
-        string originalKw = selected.Keyword;
-
-        selected.Keyword = TxtKw.Text.Trim();
-        selected.ContentKeyword = string.IsNullOrWhiteSpace(selected.ContentKeyword) ? selected.Keyword : selected.ContentKeyword;
-        selected.Title = TxtTitle.Text.Trim();
-        selected.Category = string.IsNullOrWhiteSpace(TxtCat.Text) ? "일반" : TxtCat.Text.Trim();
-        selected.Content = TxtContent.Text;
-
-        if (idx >= 0) _templateManager.UpdateTemplate(idx, selected);
-        DgTemplates.Items.Refresh();
-        LblStatusBar.Text = $"⏳ '{selected.Title}' 구글 시트 수정 반영 중...";
-        var (ok, msg) = await _templateManager.UpdateTemplateOnRemoteSheetAsync(originalKw, selected);
-        LblStatusBar.Text = ok ? $"✅ '{selected.Title}' 시트 수정 완료!" : $"⚠️ 로컬 수정됨 (시트 오류: {msg})";
-    }
-
-    private async void BtnDelete_Click(object sender, RoutedEventArgs e)
-    {
-        if (DgTemplates.SelectedItem is not TemplateItem item)
-        {
-            MessageBox.Show("삭제할 항목을 먼저 선택해 주세요.", "알림", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        if (MessageBox.Show($"'{item.Title}' 항목을 로컬 및 구글 시트에서 삭제할까요?", "삭제 확인", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
-        {
-            int idx = _templateManager.Templates.IndexOf(item);
-            if (idx >= 0) _templateManager.DeleteTemplate(idx);
-            _templatesObs.Remove(item);
-            TxtCmdFilter_TextChanged(sender, null!);
-            BtnClearForm_Click(sender, e);
-
-            LblStatusBar.Text = $"⏳ '{item.Title}' 구글 시트에서 삭제 중...";
-            var (ok, msg) = await _templateManager.DeleteTemplateFromRemoteSheetAsync(item.Keyword);
-            LblStatusBar.Text = ok ? $"✅ '{item.Title}' 시트 삭제 완료." : $"⚠️ 로컬 삭제됨 (시트 오류: {msg})";
-        }
-    }
-
-    private void BtnClearForm_Click(object sender, RoutedEventArgs e)
-    {
-        TxtKw.Clear();
-        TxtTitle.Clear();
-        TxtCat.Clear();
-        TxtContent.Clear();
-        DgTemplates.SelectedItem = null;
-    }
-
     // --- 단축키 충돌 검사 ---
     private void TxtGlobalHotkey_TextChanged(object sender, TextChangedEventArgs e)
     {
@@ -421,7 +297,6 @@ public partial class ControlPanelWindow : Window
         var (tSuccess, tMsg) = await _templateManager.SyncFromRemoteAsync();
 
         _templatesObs = new ObservableCollection<TemplateItem>(_templateManager.Templates);
-        DgTemplates.ItemsSource = _templatesObs;
         LoadProfiles();
         DataSourceResolver.RaiseChanged();
 

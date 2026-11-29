@@ -4,6 +4,19 @@
 
 ---
 
+## [v3.6.0] — 2026-11-29 (환경설정 ↔ 템플릿 수정 UX 분리 · Xenie 인라인 템플릿 편집기 통합 · 임시메모 선택 합치기 추가)
+
+### ✨ Added / Changed
+- **`Xenie` (`\+N`) 내부에 인라인 템플릿 추가/수정/삭제 패널 통합 ([ConsultationMemoWindow.xaml](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/ConsultationMemoWindow.xaml), [ConsultationMemoWindow.xaml.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/ConsultationMemoWindow.xaml.cs))**:
+  - 좌측 스무고개 후보 목록 상단에 **`[➕ 새 템플릿]`** 버튼과 각 후보 카드 우측에 **`[✏️ 수정]`** 버튼을 추가하여, 상담 중 Xenie 창을 벗어나지 않고 바로 템플릿(단축어·카테고리·제목·본문)을 추가·수정·삭제(GAS 시트 및 로컬 즉시 반영)할 수 있도록 통합.
+- **`환경 설정` (`ControlPanelWindow`)에서 템플릿 편집기 분리 및 슬림화 ([ControlPanelWindow.xaml](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/ControlPanelWindow.xaml), [ControlPanelWindow.xaml.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/ControlPanelWindow.xaml.cs))**:
+  - `Xenie`와 기능이 겹치던 환경설정 내 커맨드 편집 테이블을 분리 제거하고, 환경설정은 **`🗂 업무 시트 관리` · `⌨️ 단축키 & 기능` · `🎨 디자인 & 표시`** 3개 탭 중심의 콤팩트한 설정 전용 창(`1060 x 740`)으로 경량화.
+- **`챗헬프 임시메모` (`Alt+N`) 원하는 메모 선택 합치기 기능 추가 ([StickyMemoWindow.xaml](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/StickyMemoWindow.xaml), [StickyMemoWindow.xaml.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/StickyMemoWindow.xaml.cs), [ConsultationMemoService.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/ConsultationMemoService.cs))**:
+  - 기존 여러 줄 메모의 `줄나누기` 기능에 더해, 각 메모 카드 좌측 체크박스로 원하는 카드들을 선택한 뒤 **`🔗 줄바꿈 합치기`**(추후 다시 `줄나누기` 가능) 또는 **`🔗 한 줄 합치기`**(공백 연결)로 즉시 병합하는 액션 바 추가 (`TemplateManagerTests` 단위 테스트 검증 완료).
+- **GAS 재배포 필요 여부**: 불필요.
+
+---
+
 ## [v3.5.6] — 2026-11-28 (미리보기 문구 잘림 수정 · 환경설정 최상위 고정 · 메모/답변조합기 투명도 동기화 · 조합기 활성 중 `\+V` 임시메모 입력)
 
 ### 🐛 Fixed

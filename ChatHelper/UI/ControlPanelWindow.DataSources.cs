@@ -164,7 +164,6 @@ public partial class ControlPanelWindow
             LoadProfiles();
             var (_, msg) = await _templateManager.SyncFromRemoteAsync();
             _templatesObs = new ObservableCollection<TemplateItem>(_templateManager.Templates);
-            DgTemplates.ItemsSource = _templatesObs;
             DataSourceResolver.RaiseChanged();
 
             bool hasSheet = DataSourceResolver.HasAnyAccessibleSheet;
@@ -443,9 +442,8 @@ public partial class ControlPanelWindow
 
         await _templateManager.SyncFromRemoteAsync();
         _templatesObs = new ObservableCollection<TemplateItem>(_templateManager.Templates);
-        DgTemplates.ItemsSource = _templatesObs;
 
-        TxtLocalProfileStatus.Text = $"✅ '{name}' 목록이 생성·적용되었습니다! 이제 [📋 커맨드 관리] 탭에서 문구를 바로 추가하세요.";
+        TxtLocalProfileStatus.Text = $"✅ '{name}' 목록이 생성·적용되었습니다! 이제 Xenie(\\+N)에서 문구를 바로 추가·편집하세요.";
         TxtLocalProfileStatus.Foreground = System.Windows.Media.Brushes.ForestGreen;
         TxtLocalProfileStatus.Visibility = Visibility.Visible;
 
@@ -527,7 +525,6 @@ public partial class ControlPanelWindow
         {
             var (success, msg) = await _templateManager.SyncFromRemoteAsync();
             _templatesObs = new ObservableCollection<TemplateItem>(_templateManager.Templates);
-            DgTemplates.ItemsSource = _templatesObs;
 
             // MainWindow 상태창 · 용어집 · 톤앤매너도 즉시 함께 갱신
             DataSourceResolver.RaiseChanged();

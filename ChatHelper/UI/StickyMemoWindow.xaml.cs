@@ -20,6 +20,7 @@ public partial class StickyMemoWindow : Window
 {
     private readonly ConfigManager _configManager;
     private readonly List<MemoEntry> _entries = new();
+    private readonly HashSet<int> _selectedIndices = new();
     private IntPtr _targetHwnd = IntPtr.Zero;
     private bool _hasCustomPosition = false;
     private System.Windows.Threading.DispatcherTimer? _loadingTimer;
@@ -171,6 +172,7 @@ public partial class StickyMemoWindow : Window
     public void ClearMemos()
     {
         _entries.Clear();
+        _selectedIndices.Clear();
         RenderCards();
     }
 
@@ -196,7 +198,54 @@ public partial class StickyMemoWindow : Window
         }
 
         if (changed)
+        {
+            _selectedIndices.Clear();
             RenderCards();
+        }
+    }
+
+    private void UpdateMergeBarState()
+    {
+        if (MergeActionBar == null) return;
+        _selectedIndices.RemoveWhere(i => i < 0 || i >= _entries.Count);
+        int count = _selectedIndices.Count;
+        if (count > 0)
+        {
+            MergeActionBar.Visibility = Visibility.Visible;
+            TxtSelectedCount.Text = count >= 2 ? $"✅ {count}개 선택됨" : $"1개 선택됨 (합칠 카드를 더 체크하세요)";
+            BtnMergeLineBreak.IsEnabled = count >= 2;
+            BtnMergeSpace.IsEnabled = count >= 2;
+            BtnMergeLineBreak.Opacity = count >= 2 ? 1.0 : 0.45;
+            BtnMergeSpace.Opacity = count >= 2 ? 1.0 : 0.45;
+        }
+        else
+        {
+            MergeActionBar.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void BtnMergeLineBreak_Click(object sender, RoutedEventArgs e)
+    {
+        if (ConsultationMemoService.MergeSelectedEntries(_entries, _selectedIndices, "\n"))
+        {
+            _selectedIndices.Clear();
+            RenderCards();
+        }
+    }
+
+    private void BtnMergeSpace_Click(object sender, RoutedEventArgs e)
+    {
+        if (ConsultationMemoService.MergeSelectedEntries(_entries, _selectedIndices, " "))
+        {
+            _selectedIndices.Clear();
+            RenderCards();
+        }
+    }
+
+    private void BtnClearSelection_Click(object sender, RoutedEventArgs e)
+    {
+        _selectedIndices.Clear();
+        RenderCards();
     }
 
     public void ToggleWindow(IntPtr targetHwnd)
@@ -242,6 +291,7 @@ public partial class StickyMemoWindow : Window
         MemoCountChanged?.Invoke(_entries.Count);
         TxtMemoHeader.Text = $"ChatGENIE ({_entries.Count})";
         MemoCardsPanel.Children.Clear();
+        UpdateMergeBarState();
 
         if (_entries.Count == 0)
         {
@@ -261,21 +311,24 @@ public partial class StickyMemoWindow : Window
         {
             int idx = i;
             var entry = _entries[i];
+            bool isSelected = _selectedIndices.Contains(idx);
 
             var card = new Border
             {
-                Background = Brushes.White,
-                BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EFE0A8")),
-                BorderThickness = new Thickness(1),
+                Background = isSelected
+                    ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EFF6FF"))
+                    : Brushes.White,
+                BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(isSelected ? "#3B82F6" : "#EFE0A8")),
+                BorderThickness = new Thickness(isSelected ? 1.5 : 1),
                 CornerRadius = new CornerRadius(7),
                 Padding = new Thickness(8, 6, 8, 6),
                 Margin = new Thickness(0, 0, 0, 6),
                 Cursor = Cursors.Hand,
-                ToolTip = "드래그해서 변수 칸/채팅창에 놓기 · 더블클릭으로 즉시 입력"
+                ToolTip = "드래그해서 변수 칸/채팅창에 놓기 · 더블클릭으로 즉시 입력 · 체크박스로 여러 메모 선택 후 합치기"
             };
             card.MouseMove += (s, e) =>
             {
-                if (e.LeftButton == MouseButtonState.Pressed && !(e.OriginalSource is Button))
+                if (e.LeftButton == MouseButtonState.Pressed && !(e.OriginalSource is Button) && !(e.OriginalSource is CheckBox))
                 {
                     if (!string.IsNullOrWhiteSpace(entry.Content))
                     {
@@ -293,8 +346,30 @@ public partial class StickyMemoWindow : Window
 
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var chkSelect = new CheckBox
+            {
+                IsChecked = isSelected,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 2, 5, 0),
+                Cursor = Cursors.Hand,
+                Focusable = false,
+                ToolTip = "체크하여 다른 메모와 합치기"
+            };
+            chkSelect.Click += (s, e) =>
+            {
+                e.Handled = true;
+                if (chkSelect.IsChecked == true)
+                    _selectedIndices.Add(idx);
+                else
+                    _selectedIndices.Remove(idx);
+                RenderCards();
+            };
+            Grid.SetColumn(chkSelect, 0);
+            grid.Children.Add(chkSelect);
 
             string resolvedKind = ConsultationMemoService.ResolveMemoKind(entry);
             string badgeBgHex = resolvedKind switch
@@ -349,7 +424,7 @@ public partial class StickyMemoWindow : Window
                 menu.PlacementTarget = numBadge;
                 menu.IsOpen = true;
             };
-            Grid.SetColumn(numBadge, 0);
+            Grid.SetColumn(numBadge, 1);
             grid.Children.Add(numBadge);
 
             var txt = new TextBlock
@@ -362,7 +437,7 @@ public partial class StickyMemoWindow : Window
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            Grid.SetColumn(txt, 1);
+            Grid.SetColumn(txt, 2);
             grid.Children.Add(txt);
 
             var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(4, 0, 0, 0) };
@@ -400,6 +475,7 @@ public partial class StickyMemoWindow : Window
                 if (idx >= 0 && idx < _entries.Count)
                 {
                     _entries.RemoveAt(idx);
+                    _selectedIndices.Clear();
                     RenderCards();
                 }
             };
@@ -442,13 +518,14 @@ public partial class StickyMemoWindow : Window
                                 Content = line
                             });
                         }
+                        _selectedIndices.Clear();
                         RenderCards();
                     }
                 };
                 actions.Children.Add(btnSplit);
             }
             actions.Children.Add(btnDel);
-            Grid.SetColumn(actions, 2);
+            Grid.SetColumn(actions, 3);
             grid.Children.Add(actions);
 
             card.Child = grid;

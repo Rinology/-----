@@ -115,9 +115,22 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <TextBlock x:Name="TxtCandidateHint" Grid.Row="0" Margin="4,0,4,6"
-                                   Text="🔍 키워드 · 제목 · 본문 문장으로 검색해 후보를 좁히세요 (0건)"
-                                   FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSubText}" FontFamily="pack://application:,,,/ChatGENIE;component/Assets/Fonts/#Paperlogy"/>
+                        <Grid Grid.Row="0" Margin="4,0,4,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="TxtCandidateHint" Grid.Column="0" VerticalAlignment="Center"
+                                       Text="🔍 키워드 · 제목 · 본문 문장으로 검색해 후보를 좁히세요 (0건)"
+                                       FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSubText}" FontFamily="pack://application:,,,/ChatGENIE;component/Assets/Fonts/#Paperlogy"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <Button x:Name="BtnNewTemplateInXenie" Grid.Column="1" Content="➕ 새 템플릿"
+                                    Padding="8,2" Margin="6,0,0,0" FontSize="11" FontWeight="Bold"
+                                    Background="{DynamicResource ThemeAccent}" Foreground="{DynamicResource ThemeAccentText}"
+                                    BorderBrush="{DynamicResource ThemeAccentBorder}" BorderThickness="1"
+                                    Cursor="Hand" ToolTip="현재 시트에 새 템플릿(단축어/문구)을 바로 추가합니다"
+                                    Click="BtnNewTemplateInXenie_Click"/>
+                        </Grid>
 
                         <ListBox x:Name="LstCandidates" Grid.Row="1"
                                  Background="Transparent" BorderThickness="0" Padding="0"
@@ -167,6 +180,7 @@
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
                                         <Border Grid.Column="0" Background="{DynamicResource ThemeAccent}" BorderBrush="{DynamicResource ThemeAccentBorder}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,5,0" VerticalAlignment="Center">
@@ -176,11 +190,15 @@
                                             <TextBlock Text="{Binding Category}" Foreground="{DynamicResource ThemeSubText}" FontSize="10.5"/>
                                         </Border>
                                         <TextBlock Grid.Column="2" Text="{Binding Title}" Foreground="{DynamicResource ThemeText}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <Button Grid.Column="3" Content="+ 담기" Padding="8,2" FontSize="11" FontWeight="SemiBold"
+                                        <Button Grid.Column="3" Content="✏️ 수정" Padding="7,2" Margin="0,0,4,0" FontSize="10.5" FontWeight="SemiBold"
+                                                Background="#EFF6FF" Foreground="#1D4ED8" BorderBrush="#93C5FD" BorderThickness="1"
+                                                Cursor="Hand" Tag="{Binding}" ToolTip="이 템플릿을 Xenie 안에서 바로 수정하거나 삭제합니다"
+                                                Click="BtnEditCandidateInXenie_Click"/>
+                                        <Button Grid.Column="4" Content="+ 담기" Padding="8,2" FontSize="11" FontWeight="SemiBold"
                                                 Background="#ECFDF5" Foreground="#065F46" BorderBrush="#6EE7B7" BorderThickness="1"
                                                 Cursor="Hand" Tag="{Binding}" Click="BtnAddCandidateToMemo_Click"/>
 
-                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Text="{Binding Content}" Foreground="{DynamicResource ThemeSubText}" FontSize="11.5" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="5" Text="{Binding Content}" Foreground="{DynamicResource ThemeSubText}" FontSize="11.5" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -195,27 +213,110 @@
                     </Grid>
                 </Border>
 
-                <!-- 우측: 상담 중 달아둔 메모 보드 -->
-                <Border Grid.Column="2" Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemePanelBorder}" BorderThickness="1" CornerRadius="8" Padding="8">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
+                <!-- 우측: 상담 중 달아둔 메모 보드 (기본) / 인라인 템플릿 편집 패널 ([✏️ 수정] 또는 [➕ 새 템플릿] 클릭 시 전환) -->
+                <Grid Grid.Column="2">
+                    <Border x:Name="MemoBoardPanel" Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemePanelBorder}" BorderThickness="1" CornerRadius="8" Padding="8">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
 
-                        <Grid Grid.Row="0" Margin="4,0,4,6">
-                            <TextBlock x:Name="TxtMemoCount" Text="📌 달아둔 상담 메모 (0개)"
-                                       FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ThemeText}" VerticalAlignment="Center"/>
-                            <Button Content="전체 비우기" HorizontalAlignment="Right" Padding="8,2" FontSize="11"
-                                    Background="Transparent" Foreground="#B91C1C" BorderBrush="#FECACA" BorderThickness="1"
-                                    Cursor="Hand" Click="BtnClearMemos_Click"/>
+                            <Grid Grid.Row="0" Margin="4,0,4,6">
+                                <TextBlock x:Name="TxtMemoCount" Text="📌 달아둔 상담 메모 (0개)"
+                                           FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ThemeText}" VerticalAlignment="Center"/>
+                                <Button Content="전체 비우기" HorizontalAlignment="Right" Padding="8,2" FontSize="11"
+                                        Background="Transparent" Foreground="#B91C1C" BorderBrush="#FECACA" BorderThickness="1"
+                                        Cursor="Hand" Click="BtnClearMemos_Click"/>
+                            </Grid>
+
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="MemoEntriesPanel"/>
+                            </ScrollViewer>
                         </Grid>
+                    </Border>
 
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                            <StackPanel x:Name="MemoEntriesPanel"/>
-                        </ScrollViewer>
-                    </Grid>
-                </Border>
+                    <!-- 인라인 템플릿 편집 패널 (방안 2: 후보 카드에서 바로 열림) -->
+                    <Border x:Name="TemplateEditorPanel" Visibility="Collapsed"
+                            Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemeAccentBorder}" BorderThickness="1.5" CornerRadius="8" Padding="10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                                <TextBlock x:Name="TxtEditorHeader" Text="✏️ 템플릿 수정" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource ThemeAccentText}" VerticalAlignment="Center"/>
+                                <Button Content="↩ 조합 보드로 돌아가기" HorizontalAlignment="Right" Padding="8,3" FontSize="11" FontWeight="SemiBold"
+                                        Background="{DynamicResource ThemeBg}" Foreground="{DynamicResource ThemeText}"
+                                        BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" Cursor="Hand"
+                                        Click="BtnCloseTemplateEditor_Click"/>
+                            </Grid>
+
+                            <Grid Grid.Row="1" Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="125"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="단축어 (키워드)" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ThemeText}" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="TxtEditKw" Style="{DynamicResource ThemeTextBoxStyle}" Height="28" FontSize="12" Padding="6,3"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="카테고리" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ThemeText}" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="TxtEditCat" Style="{DynamicResource ThemeTextBoxStyle}" Height="28" FontSize="12" Padding="6,3"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Grid.Row="2" Margin="0,0,0,6">
+                                <TextBlock Text="제목" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ThemeText}" Margin="0,0,0,2"/>
+                                <TextBox x:Name="TxtEditTitle" Style="{DynamicResource ThemeTextBoxStyle}" Height="28" FontSize="12" Padding="6,3"/>
+                            </StackPanel>
+
+                            <Grid Grid.Row="3" Margin="0,0,0,6">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,3">
+                                    <TextBlock Text="본문 내용 ({송장번호}, {날짜} 등 변수 사용 가능)" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ThemeText}"/>
+                                    <TextBlock x:Name="TxtEditContentLen" Text="0자" FontSize="10.5" Foreground="{DynamicResource ThemeSubText}" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <TextBox x:Name="TxtEditContent" Grid.Row="1"
+                                         Style="{DynamicResource ThemeTextBoxStyle}"
+                                         VerticalContentAlignment="Top"
+                                         Padding="8,6"
+                                         FontSize="12"
+                                         TextWrapping="Wrap"
+                                         AcceptsReturn="True"
+                                         VerticalScrollBarVisibility="Auto"
+                                         TextChanged="TxtEditContent_TextChanged"/>
+                            </Grid>
+
+                            <TextBlock x:Name="TxtEditStatus" Grid.Row="4" Text="" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource ThemeAccentText}" Margin="0,0,0,6" TextWrapping="Wrap" Visibility="Collapsed"/>
+
+                            <WrapPanel Grid.Row="5" HorizontalAlignment="Right">
+                                <Button x:Name="BtnEditorSaveNew" Content="➕ 신규 추가" Style="{DynamicResource ThemeButtonStyle}"
+                                        Height="30" Padding="10,0" Margin="0,0,6,0" FontSize="11.5" FontWeight="Bold"
+                                        Click="BtnEditorSaveNew_Click"/>
+                                <Button x:Name="BtnEditorUpdate" Content="💾 수정 저장" Style="{DynamicResource ThemeButtonStyle}"
+                                        Background="{DynamicResource ThemeAccent}" BorderBrush="{DynamicResource ThemeAccentBorder}" Foreground="{DynamicResource ThemeAccentText}"
+                                        Height="30" Padding="12,0" Margin="0,0,6,0" FontSize="11.5" FontWeight="Bold"
+                                        Click="BtnEditorUpdate_Click"/>
+                                <Button x:Name="BtnEditorDelete" Content="🗑 삭제" Style="{DynamicResource ThemeButtonStyle}"
+                                        Foreground="#B91C1C" BorderBrush="#FECACA"
+                                        Height="30" Padding="10,0" FontSize="11.5"
+                                        Click="BtnEditorDelete_Click"/>
+                            </WrapPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
             </Grid>
 
             <!-- 4. 최종 완성 텍스트 미리보기 -->

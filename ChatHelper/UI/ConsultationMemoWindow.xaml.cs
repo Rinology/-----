@@ -21,6 +21,7 @@ public partial class ConsultationMemoWindow : Window
     private readonly List<MemoEntry> _memoEntries = new();
     private readonly Dictionary<string, string> _variableValues = new(StringComparer.OrdinalIgnoreCase);
     private List<MemoEntry> _externalStickyMemos = new();
+    private TemplateItem? _editingTemplate;
     private bool _suppressPreviewRebuild = false;
     private bool _navigatedCandidateList = false;
     private bool _hasCustomPosition = false;
@@ -179,6 +180,12 @@ public partial class ConsultationMemoWindow : Window
         InitializeComponent();
         _templateManager = templateManager;
         _configManager = configManager;
+
+        _templateManager.TemplatesSynced += () => Dispatcher.BeginInvoke(() =>
+        {
+            if (IsLoaded)
+                RefreshCandidates();
+        });
 
         try
         {
@@ -805,6 +812,160 @@ public partial class ConsultationMemoWindow : Window
         {
             AddCandidateToMemo(item);
         }
+    }
+
+    private void BtnEditCandidateInXenie_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is TemplateItem item)
+        {
+            OpenTemplateEditor(item);
+        }
+    }
+
+    private void BtnNewTemplateInXenie_Click(object sender, RoutedEventArgs e)
+    {
+        OpenTemplateEditor(null);
+    }
+
+    public void OpenTemplateEditor(TemplateItem? item)
+    {
+        _editingTemplate = item;
+        MemoBoardPanel.Visibility = Visibility.Collapsed;
+        TemplateEditorPanel.Visibility = Visibility.Visible;
+        TxtEditStatus.Visibility = Visibility.Collapsed;
+
+        if (item != null)
+        {
+            TxtEditorHeader.Text = $"✏️ 템플릿 수정 ({DataSourceResolver.ActiveName})";
+            TxtEditKw.Text = item.Keyword;
+            TxtEditCat.Text = string.IsNullOrWhiteSpace(item.Category) ? "일반" : item.Category;
+            TxtEditTitle.Text = item.Title;
+            TxtEditContent.Text = item.Content;
+            BtnEditorUpdate.Visibility = Visibility.Visible;
+            BtnEditorDelete.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            TxtEditorHeader.Text = $"➕ 새 템플릿 추가 ({DataSourceResolver.ActiveName})";
+            string seedKw = TxtKeywordInput.Text?.Trim() ?? string.Empty;
+            TxtEditKw.Text = seedKw;
+            TxtEditCat.Text = "일반";
+            TxtEditTitle.Text = seedKw;
+            TxtEditContent.Text = string.Empty;
+            BtnEditorUpdate.Visibility = Visibility.Collapsed;
+            BtnEditorDelete.Visibility = Visibility.Collapsed;
+        }
+
+        TxtEditContentLen.Text = $"{TxtEditContent.Text.Length}자";
+        TxtEditKw.Focus();
+    }
+
+    private void CloseTemplateEditor()
+    {
+        _editingTemplate = null;
+        TemplateEditorPanel.Visibility = Visibility.Collapsed;
+        MemoBoardPanel.Visibility = Visibility.Visible;
+    }
+
+    private void BtnCloseTemplateEditor_Click(object sender, RoutedEventArgs e)
+    {
+        CloseTemplateEditor();
+    }
+
+    private void TxtEditContent_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (TxtEditContentLen != null && TxtEditContent != null)
+        {
+            TxtEditContentLen.Text = $"{TxtEditContent.Text.Length}자";
+        }
+    }
+
+    private void SetEditorStatus(string message, bool isError = false)
+    {
+        TxtEditStatus.Text = message;
+        TxtEditStatus.Foreground = isError
+            ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#B91C1C"))
+            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#15803D"));
+        TxtEditStatus.Visibility = string.IsNullOrEmpty(message) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private async void BtnEditorSaveNew_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(TxtEditKw.Text) && string.IsNullOrWhiteSpace(TxtEditTitle.Text))
+        {
+            SetEditorStatus("⚠️ 단축어나 제목을 입력해 주세요.", isError: true);
+            return;
+        }
+
+        var newItem = new TemplateItem
+        {
+            Keyword = TxtEditKw.Text.Trim(),
+            ContentKeyword = TxtEditKw.Text.Trim(),
+            Title = string.IsNullOrWhiteSpace(TxtEditTitle.Text) ? TxtEditKw.Text.Trim() : TxtEditTitle.Text.Trim(),
+            Category = string.IsNullOrWhiteSpace(TxtEditCat.Text) ? "일반" : TxtEditCat.Text.Trim(),
+            Content = TxtEditContent.Text
+        };
+
+        _templateManager.AddTemplate(newItem);
+        RefreshCandidates();
+        SetEditorStatus($"⏳ '{newItem.Title}' 시트에 추가 중...");
+        var (ok, msg) = await _templateManager.UploadTemplateToRemoteSheetAsync(newItem);
+        SetEditorStatus(ok ? $"✅ '{newItem.Title}' 추가 완료!" : $"⚠️ 로컬 추가됨 (시트 오류: {msg})", isError: !ok);
+        _editingTemplate = newItem;
+        BtnEditorUpdate.Visibility = Visibility.Visible;
+        BtnEditorDelete.Visibility = Visibility.Visible;
+    }
+
+    private async void BtnEditorUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_editingTemplate == null)
+        {
+            BtnEditorSaveNew_Click(sender, e);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(TxtEditKw.Text) && string.IsNullOrWhiteSpace(TxtEditTitle.Text))
+        {
+            SetEditorStatus("⚠️ 단축어나 제목을 입력해 주세요.", isError: true);
+            return;
+        }
+
+        int idx = _templateManager.Templates.IndexOf(_editingTemplate);
+        string originalKw = _editingTemplate.Keyword;
+
+        _editingTemplate.Keyword = TxtEditKw.Text.Trim();
+        _editingTemplate.ContentKeyword = string.IsNullOrWhiteSpace(_editingTemplate.ContentKeyword)
+            ? _editingTemplate.Keyword
+            : _editingTemplate.ContentKeyword;
+        _editingTemplate.Title = string.IsNullOrWhiteSpace(TxtEditTitle.Text) ? _editingTemplate.Keyword : TxtEditTitle.Text.Trim();
+        _editingTemplate.Category = string.IsNullOrWhiteSpace(TxtEditCat.Text) ? "일반" : TxtEditCat.Text.Trim();
+        _editingTemplate.Content = TxtEditContent.Text;
+
+        if (idx >= 0)
+            _templateManager.UpdateTemplate(idx, _editingTemplate);
+
+        RefreshCandidates();
+        SetEditorStatus($"⏳ '{_editingTemplate.Title}' 수정 사항을 시트에 반영 중...");
+        var (ok, msg) = await _templateManager.UpdateTemplateOnRemoteSheetAsync(originalKw, _editingTemplate);
+        SetEditorStatus(ok ? $"✅ '{_editingTemplate.Title}' 수정 완료!" : $"⚠️ 로컬 수정됨 (시트 오류: {msg})", isError: !ok);
+    }
+
+    private async void BtnEditorDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (_editingTemplate == null) return;
+
+        var target = _editingTemplate;
+        if (MessageBox.Show($"'{target.Title}' 템플릿을 현재 시트에서 삭제할까요?", "템플릿 삭제 확인",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        int idx = _templateManager.Templates.IndexOf(target);
+        if (idx >= 0)
+            _templateManager.DeleteTemplate(idx);
+
+        RefreshCandidates();
+        CloseTemplateEditor();
+        await _templateManager.DeleteTemplateFromRemoteSheetAsync(target.Keyword);
     }
 
     private void LstCandidates_MouseDoubleClick(object sender, MouseButtonEventArgs e)

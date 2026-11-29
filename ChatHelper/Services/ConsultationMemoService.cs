@@ -388,8 +388,53 @@ public static class ConsultationMemoService
 
     private static readonly HashSet<string> UiNoiseWords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "송장", "입력", "삭제", "줄나누기", "복사", "붙여넣기", "닫기", "+ 추가", "추가"
+        "송장", "입력", "삭제", "줄나누기", "합치기", "복사", "붙여넣기", "닫기", "+ 추가", "추가"
     };
+
+    /// <summary>
+    /// 임시메모 목록에서 선택한 인덱스들의 메모 카드를 첫 번째 선택 위치로 하나로 합칩니다.
+    /// </summary>
+    public static bool MergeSelectedEntries(List<MemoEntry> entries, IEnumerable<int> selectedIndices, string separator = "\n")
+    {
+        if (entries == null || selectedIndices == null) return false;
+
+        var validIndices = selectedIndices
+            .Where(i => i >= 0 && i < entries.Count)
+            .Distinct()
+            .OrderBy(i => i)
+            .ToList();
+
+        if (validIndices.Count < 2) return false;
+
+        string sep = separator ?? "\n";
+        var parts = validIndices
+            .Select(i => entries[i].Content?.Trim() ?? string.Empty)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .ToList();
+
+        if (parts.Count == 0) return false;
+
+        string mergedContent = string.Join(sep, parts);
+        int firstIdx = validIndices[0];
+        string? inheritedKind = entries[firstIdx].KindOverride;
+
+        var mergedEntry = new MemoEntry
+        {
+            Keyword = mergedContent.Length > 14 ? mergedContent[..14].Replace("\r", "").Replace("\n", " ") + "…" : mergedContent,
+            Category = "메모",
+            MemoNote = mergedContent,
+            Content = mergedContent,
+            KindOverride = inheritedKind
+        };
+
+        for (int i = validIndices.Count - 1; i >= 1; i--)
+        {
+            entries.RemoveAt(validIndices[i]);
+        }
+
+        entries[firstIdx] = mergedEntry;
+        return true;
+    }
 
     /// <summary>
     /// 여러 줄 클립보드나 UI 잔여 텍스트가 섞인 경우 변수 의미에 맞는 단일 줄 값을 정제해 반환합니다.

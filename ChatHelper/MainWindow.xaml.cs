@@ -268,6 +268,11 @@ public partial class MainWindow : Window
         {
             Dispatcher.BeginInvoke(() =>
             {
+                if (!_configManager.Config.EnableConsultationMemo)
+                {
+                    ShowNoticeBadge("ℹ️ 메모 기능이 꺼져 있습니다 (메모 ON 후 사용)", "#64748B");
+                    return;
+                }
                 _stickyMemoWindow.ToggleWindow(targetHwnd);
             });
         };
@@ -286,26 +291,7 @@ public partial class MainWindow : Window
 
         _hookService.MemoAddRequested += (candidate, token, targetHwnd, bsCount) =>
         {
-            if (bsCount > 0)
-            {
-                Task.Run(() =>
-                {
-                    if (Win32Api.IsValidTargetWindow(targetHwnd))
-                        Win32Api.ForceForegroundWindow(targetHwnd);
-                    TextInjectionService.SendBackspaces(bsCount);
-                });
-            }
-            Dispatcher.BeginInvoke(() =>
-            {
-                string memoText = candidate != null && string.IsNullOrWhiteSpace(token) ? candidate.Title : token;
-                if (string.IsNullOrWhiteSpace(memoText))
-                {
-                    ShowNoticeBadge("⚠️ 방금 입력한 단어가 없습니다 (단어 입력 후 \\+M)", "#B45309");
-                    return;
-                }
-                _stickyMemoWindow.AddMemo(memoText, targetHwnd);
-                ShowNoticeBadge($"📌 메모지 담기 ({_stickyMemoWindow.MemoCount}개)", "#D97706");
-            });
+            _ = HandleSelectionMemoAddAsync(targetHwnd, bsCount);
         };
 
         _hookService.MemoClearRequested += (targetHwnd) =>
@@ -526,10 +512,17 @@ public partial class MainWindow : Window
         Topmost = true;
         Win32Api.EnforceTopmost(this, toolWindow: false, noActivate: false);
 
-        // 상담 메모 토글 상태 동기화
+        // 상담 메모 토글 상태 동기화 (메모 OFF 시 열려 있는 임시메모 및 Xenie 창 즉시 닫기)
+        bool memoOn = _configManager.Config.EnableConsultationMemo;
+        if (!memoOn)
+        {
+            if (_stickyMemoWindow != null && _stickyMemoWindow.IsVisible)
+                _stickyMemoWindow.Hide();
+            if (_consultationMemoWindow != null && _consultationMemoWindow.IsVisible)
+                _consultationMemoWindow.Hide();
+        }
         if (MemoDot != null && TxtMemoToggle != null)
         {
-            bool memoOn = _configManager.Config.EnableConsultationMemo;
             MemoDot.Fill = memoOn ? ThemeColors.StatusGreen : ThemeColors.StatusAmber;
             TxtMemoToggle.Text = memoOn ? "메모 ON" : "메모 OFF";
         }
@@ -537,11 +530,15 @@ public partial class MainWindow : Window
         {
             int cnt = _stickyMemoWindow?.MemoCount ?? 0;
             BtnOpenMemo.Content = cnt > 0 ? $"임시메모 ({cnt})" : "임시메모";
+            BtnOpenMemo.IsEnabled = memoOn;
+            BtnOpenMemo.Opacity = memoOn ? 1.0 : 0.45;
         }
         if (BtnOpenCombiner != null)
         {
             int cCnt = _consultationMemoWindow?.MemoCount ?? 0;
             BtnOpenCombiner.Content = cCnt > 0 ? $"Xenie ({cCnt})" : "Xenie";
+            BtnOpenCombiner.IsEnabled = memoOn;
+            BtnOpenCombiner.Opacity = memoOn ? 1.0 : 0.45;
         }
 
         LblSubStatus.Text = $"{userId} ({planInfo}) | {keyHint}";
@@ -598,12 +595,61 @@ public partial class MainWindow : Window
 
     private void BtnOpenMemo_Click(object sender, RoutedEventArgs e)
     {
+        if (!_configManager.Config.EnableConsultationMemo)
+        {
+            ShowNoticeBadge("ℹ️ 메모 기능이 꺼져 있습니다 (먼저 [메모 OFF]를 클릭해 켜주세요)", "#64748B");
+            return;
+        }
         _stickyMemoWindow.ToggleWindow(_hookService.LastTargetHwnd);
     }
 
     private void BtnOpenCombiner_Click(object sender, RoutedEventArgs e)
     {
+        if (!_configManager.Config.EnableConsultationMemo)
+        {
+            ShowNoticeBadge("ℹ️ 메모 기능이 꺼져 있습니다 (먼저 [메모 OFF]를 클릭해 켜주세요)", "#64748B");
+            return;
+        }
         OpenConsultationMemo();
+    }
+
+    private async Task HandleSelectionMemoAddAsync(IntPtr targetHwnd, int bsCount)
+    {
+        if (!_configManager.Config.EnableConsultationMemo)
+        {
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                ShowNoticeBadge("ℹ️ 메모 기능이 꺼져 있습니다", "#64748B");
+            });
+            return;
+        }
+
+        // Alt+M: 드래그 선택 영역을 그대로 Ctrl+C 캡처 (채팅창 텍스트를 지우지 않음)
+        // \+M: 만약 입력창이 아닌 곳에서 드래그 후 눌렀다면 캡처하고, 입력창에 '\'가 찍혔다면 1글자 제거
+        string selected = await Task.Run(() => TextInjectionService.CaptureSelectedText(targetHwnd));
+        if (string.IsNullOrWhiteSpace(selected) && bsCount > 0)
+        {
+            await Task.Run(() =>
+            {
+                if (Win32Api.IsValidTargetWindow(targetHwnd))
+                    Win32Api.ForceForegroundWindow(targetHwnd);
+                TextInjectionService.SendBackspaces(bsCount);
+            });
+        }
+
+        await Dispatcher.InvokeAsync(() =>
+        {
+            if (string.IsNullOrWhiteSpace(selected))
+            {
+                AddStatusLog("⚠️ 임시메모에 담을 단어나 문장을 먼저 마우스로 드래그(선택)한 뒤 Alt+M을 눌러주세요.");
+                ShowNoticeBadge("⚠️ 담을 텍스트를 드래그 선택 후 Alt+M", "#B45309");
+                return;
+            }
+
+            _stickyMemoWindow.AddMemo(selected, targetHwnd);
+            AddStatusLog($"📌 드래그 선택 텍스트 임시메모 추가 ({_stickyMemoWindow.MemoCount}개)");
+            ShowNoticeBadge($"📌 선택 텍스트 메모 담기 ({_stickyMemoWindow.MemoCount}개)", "#D97706");
+        });
     }
 
     private string ResolveTemplatePlaceholdersSync(string content)
@@ -1319,7 +1365,14 @@ public partial class MainWindow : Window
             }
             else if (id == HOTKEY_MEMO_ID)
             {
-                _stickyMemoWindow.ToggleWindow(_hookService.LastTargetHwnd);
+                if (_configManager.Config.EnableConsultationMemo)
+                {
+                    _stickyMemoWindow.ToggleWindow(_hookService.LastTargetHwnd);
+                }
+                else
+                {
+                    ShowNoticeBadge("ℹ️ 메모 기능이 꺼져 있습니다 (메모 ON 후 사용)", "#64748B");
+                }
                 handled = true;
             }
         }

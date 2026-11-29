@@ -273,6 +273,23 @@ public static class TemplateManagerTests
 
             string sanitized = ConsultationMemoService.SanitizeClipboardForVariable("송장번호", "송장\n입력\n456-8280-8146\n송장\n입력");
             Assert(sanitized == "456-8280-8146", $"Clipboard variable sanitization failed: '{sanitized}'");
+
+            // 임시메모 선택 합치기(MergeSelectedEntries) 테스트: 줄바꿈 합치기 및 한 줄 합치기
+            var mergeList = new List<MemoEntry>
+            {
+                new() { Keyword = "A", Content = "456-8280-8146", KindOverride = "송장" },
+                new() { Keyword = "B", Content = "중간 유지 메모" },
+                new() { Keyword = "C", Content = "456-8280-8161" }
+            };
+            bool mergedOk = ConsultationMemoService.MergeSelectedEntries(mergeList, new[] { 2, 0 }, "\n");
+            Assert(mergedOk && mergeList.Count == 2, $"MergeSelectedEntries should merge 2 items leaving 2 total, got {mergeList.Count}");
+            Assert(mergeList[0].Content == "456-8280-8146\n456-8280-8161", $"Merged content mismatch: '{mergeList[0].Content}'");
+            Assert(mergeList[0].KindOverride == "송장", "Merged card should inherit first selected card's KindOverride");
+            Assert(mergeList[1].Content == "중간 유지 메모", "Unselected middle card should remain intact");
+
+            bool singleLineMerged = ConsultationMemoService.MergeSelectedEntries(mergeList, new[] { 0, 1 }, " ");
+            Assert(singleLineMerged && mergeList.Count == 1 && mergeList[0].Content == "456-8280-8146\n456-8280-8161 중간 유지 메모",
+                $"Single line merge mismatch: '{mergeList[0].Content}'");
         }
         finally
         {

@@ -258,7 +258,7 @@ public class KeyboardHookService : IDisposable
                 return (IntPtr)1;
             }
 
-            // 상담 메모 HUD 열기 전역 단축키 감지 (기본: Alt+N, 제어판에서 변경 가능)
+            // 상담 메모 HUD 열기 전역 단축키 감지 (기본: Alt+N, 제어판에서 변경 가능, 메모 ON 상태일 때만 동작)
             var memoHotkey = GetConfiguredMemoHotkey();
             bool mNeedAlt = (memoHotkey.ModFlags & HotkeyParser.MOD_ALT) != 0;
             bool mNeedCtrl = (memoHotkey.ModFlags & HotkeyParser.MOD_CONTROL) != 0;
@@ -271,6 +271,10 @@ public class KeyboardHookService : IDisposable
                 isShiftPressed == mNeedShift &&
                 isWinPressed == mNeedWin)
             {
+                if (!_configManager.Config.EnableConsultationMemo)
+                {
+                    return Win32Api.CallNextHookEx(_hookId, nCode, wParam, lParam);
+                }
                 if (mNeedAlt)
                 {
                     Win32Api.keybd_event(0xFC, 0, 0, UIntPtr.Zero);
@@ -279,6 +283,21 @@ public class KeyboardHookService : IDisposable
                 IntPtr fgHwnd = Win32Api.GetForegroundWindow();
                 AppLogger.Info("KeyboardHook", $"메모 열기 {memoHotkey.Label} 훅 감지 (vk=0x{vkCode:X}, fg=0x{fgHwnd.ToInt64():X})");
                 MemoHudHotkeyTriggered?.Invoke(fgHwnd);
+                return (IntPtr)1;
+            }
+
+            // Alt + M 드래그 선택 텍스트 임시메모장 추가 호출 (번역 Alt+T 와 동일하게 마우스 드래그 선택 영역을 그대로 메모에 추가)
+            if (isLeftAltPressed && !isCtrlPressed && !isShiftPressed && !isWinPressed &&
+                (vkCode == Win32Api.VK_M || (scanCode & 0xFF) == 0x32))
+            {
+                if (!_configManager.Config.EnableConsultationMemo)
+                {
+                    return Win32Api.CallNextHookEx(_hookId, nCode, wParam, lParam);
+                }
+                Win32Api.keybd_event(0xFC, 0, 0, UIntPtr.Zero);
+                Win32Api.keybd_event(0xFC, 0, Win32Api.KEYEVENTF_KEYUP, UIntPtr.Zero);
+                IntPtr fgHwnd = Win32Api.GetForegroundWindow();
+                MemoAddRequested?.Invoke(null, string.Empty, fgHwnd, 0);
                 return (IntPtr)1;
             }
 
@@ -397,34 +416,13 @@ public class KeyboardHookService : IDisposable
                     _memoSlashArmed = false;
                     if (vkCode == Win32Api.VK_M)
                     {
-                        while (_keyChannel.Reader.TryRead(out var pending))
-                        {
-                            if (pending.VkCode == Win32Api.VK_OEM_5) continue;
-                            ProcessBufferedKeyDown(pending.VkCode, pending.IsShift, pending.Hwnd, skipPositionCheck: true);
-                        }
-                        string bufHangul = _buffer.GetHangulText().Trim();
-                        string bufRaw = _buffer.GetRawText().Trim();
-                        string token = !string.IsNullOrWhiteSpace(bufHangul)
-                            ? bufHangul
-                            : (!string.IsNullOrWhiteSpace(LastRecognizedToken) ? LastRecognizedToken : bufRaw);
-                        token = token.TrimStart('\\', '/').Trim();
-                        if (string.IsNullOrWhiteSpace(token) && !string.IsNullOrWhiteSpace(_lastNonSlashWord))
-                            token = _lastNonSlashWord;
+                        // \+M 입력 시에도 타이핑 버퍼 삭제 대신 드래그 선택된 텍스트를 캡처하여 임시메모장에 담음 (앞의 '\' 1글자만 백스페이스로 제거)
+                        while (_keyChannel.Reader.TryRead(out _)) { }
                         _lastNonSlashWord = string.Empty;
                         _buffer.Clear();
                         LastRecognizedToken = string.Empty;
                         ClearCandidates(cancelAi: true);
-
-                        if (!string.IsNullOrWhiteSpace(token))
-                        {
-                            int bsCount = token.Length + 1;
-                            MemoAddRequested?.Invoke(null, token, currentFgHwnd, bsCount);
-                        }
-                        else
-                        {
-                            Task.Run(() => TextInjectionService.SendBackspaces(1));
-                            MemoAddRequested?.Invoke(null, string.Empty, currentFgHwnd, 0);
-                        }
+                        MemoAddRequested?.Invoke(null, string.Empty, currentFgHwnd, 1);
                         return (IntPtr)1;
                     }
                     if (vkCode == Win32Api.VK_V)
