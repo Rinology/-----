@@ -4,14 +4,17 @@
 
 ---
 
-## [v3.6.0] — 2026-11-29 (환경설정 ↔ 템플릿 수정 UX 분리 · Xenie 인라인 템플릿 편집기 통합 · 임시메모 선택 합치기 · `Alt+N`/`\+M` 단축키 통일)
+## [v3.6.0] — 2026-11-29 (환경설정 ↔ 템플릿 수정 UX 분리 · Xenie 인라인 템플릿 편집기 통합 · 임시메모 선택 합치기 · `Alt+N`/`\+M` 단축키 통일 · 마우스 알약 위치 및 디자인 즉시 반영 수정)
 
 ### ✨ Added / Changed
 - **`Xenie` (`\+N`) 내부에 인라인 템플릿 추가/수정/삭제 패널 통합 ([ConsultationMemoWindow.xaml](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/ConsultationMemoWindow.xaml), [ConsultationMemoWindow.xaml.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/ConsultationMemoWindow.xaml.cs))**:
   - 좌측 스무고개 후보 목록 상단에 **`[➕ 새 템플릿]`** 버튼과 각 후보 카드 우측에 **`[✏️ 수정]`** 버튼을 추가하여, 상담 중 Xenie 창을 벗어나지 않고 바로 템플릿(단축어·카테고리·제목·본문)을 추가·수정·삭제(GAS 시트 및 로컬 즉시 반영)할 수 있도록 통합.
 - **`환경 설정` (`ControlPanelWindow`)에서 템플릿 편집기 분리 및 문구 간소화·잘림 수정 ([ControlPanelWindow.xaml](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/ControlPanelWindow.xaml), [ControlPanelWindow.xaml.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/ControlPanelWindow.xaml.cs))**:
   - `Xenie`와 기능이 겹치던 환경설정 내 커맨드 편집 테이블을 분리 제거하고, 환경설정은 **`🗂 업무 시트 관리` · `⌨️ 단축키 & 기능` · `🎨 디자인 & 표시`** 3개 탭 중심의 콤팩트한 설정 전용 창(`1060 x 740`)으로 경량화.
-  - `🛡️ 관리자 승인` 탭 등에서 긴 설명 문구가 체크박스와 겹쳐 잘리던 문제를 해결하고 전체 안내 문구를 직관적으로 간소화.
+  - `다른 계정 로그온` 버튼을 제거하고(프로그램 종료 시 로그아웃 옵션으로 일원화), 비관리자 계정에서 `🛡️ 관리자 승인` 탭이 노출되던 권한 초기화 버그(`DataSourceResolver.RefreshCatalogAsync`)를 수정.
+  - 디자인 및 표시 옵션을 클릭하는 즉시 `config.json` 및 실제 앱에 실시간 반영·저장되도록 개선하고, 우측 디자인 미리보기 화면을 미니 모니터 형태로 직관화.
+- **마우스 포인터 위치 기준 알약 표시(`MousePointer`) 정상화 ([SuggestionBar.xaml.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/SuggestionBar.xaml.cs), [Win32Api.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/Win32Api.cs))**:
+  - `MousePointer` 모드 선택 시 화면 하단 35% 영역(`preferAbove`) 판정과 이중 Y 오프셋 때문에 마우스 포인터에서 멀리 튀던 문제를 수정하여, 마우스 커서 바로 옆(`+14px, +18px`)에 정확히 밀착해 따라다니도록 개선.
 - **`챗헬프 임시메모` (`Alt+N`) 원하는 메모 선택 합치기 기능 추가 ([StickyMemoWindow.xaml](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/StickyMemoWindow.xaml), [StickyMemoWindow.xaml.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/UI/StickyMemoWindow.xaml.cs), [ConsultationMemoService.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/ConsultationMemoService.cs))**:
   - 기존 여러 줄 메모의 `줄나누기` 기능에 더해, 각 메모 카드 좌측 체크박스로 원하는 카드들을 선택한 뒤 **`🔗 줄바꿈 합치기`**(추후 다시 `줄나누기` 가능) 또는 **`🔗 한 줄 합치기`**(공백 연결)로 즉시 병합하는 액션 바 추가 (`TemplateManagerTests` 단위 테스트 검증 완료).
 - **임시메모 단축키 `Alt+N` 통합 및 `\+M` 타이핑 단어담기 복원 ([KeyboardHookService.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/KeyboardHookService.cs), [MainWindow.xaml.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/MainWindow.xaml.cs), [TextInjectionService.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/TextInjectionService.cs))**:
@@ -20,7 +23,10 @@
   - `CaptureSelectedText`에서 `Alt` 해제 전 `VK_NONAME(0xFC)` 더미 키를 함께 전송해 Windows 11 메모장 등에서 리본 메뉴바 단축키(`F/E/V`)가 뜨던 현상 해결.
 - **윈도우(`win-x64`) 전용 `publish/` 배포 경량화 ([ChatHelper.csproj](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/ChatHelper.csproj))**:
   - `publish` 빌드 시 불필요한 타 OS 런타임(`linux-*`, `osx-*`, `android`, `ios`, `win-arm64`, `win-x86`), 중복 라틴 OCR 모델(`models`), 내장 중복 폰트 폴더(`Assets\Fonts`)가 자동 제거되도록 정리.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -35,7 +41,10 @@
   - `ChatGENIE 메모장 · Xenie 답변조합기 투명도` 옵션 변경 즉시 두 창 모두 동일한 투명도로 실시간 반영되도록 연동.
 - **답변조합기 + 임시메모가 열려 있을 때도 `\+V` (`\+ㅍ`)가 임시메모에 담기도록 개선 ([KeyboardHookService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/KeyboardHookService.cs), [MainWindow.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/MainWindow.xaml.cs))**:
   - 포커스가 `Xenie` 답변조합기나 `ChatGENIE` 메모장 내부에 있을 때도 `\+V`(클립보드/OCR 담기), `\+C`(비우기), `\+F`(최종입력)가 정상 동작하며 내부 검색창에 입력된 `\` 잔여 문자를 자동 제거하도록 수정.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -53,7 +62,10 @@
   - 인식 헤더 바로 아래에 **`명령키 [ \ ] 누른 뒤 ➔ 1번 [Tab] · 번호 선택 [1~9]`** 안내 줄을 배치하고, 개별 알약에는 `\+` 반복 없이 **`[Tab] 제목`**, **`[2] 제목`**, **`[3] 제목`**으로 간결하게 표시.
 - **UI 테마와 `ChatGENIE` 메모장 강조 색상 통합 및 실시간 미리보기 추가 ([ThemeManager.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/ThemeManager.cs), [ControlPanelWindow.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ControlPanelWindow.xaml), [ControlPanelWindow.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ControlPanelWindow.xaml.cs), [StickyMemoWindow.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/StickyMemoWindow.xaml.cs))**:
   - 별도 텍스트 라디오 버튼 대신 **UI 통합 테마 컬러** 하나로 통합하되, `ChatGENIE` 메모장은 선택한 테마보다 한 단계 더 선명하게 강조된 팔레트(`GetEmphasizedMemoPalette`)가 자동 적용되도록 개편하고 우측 실시간 예시 화면에 메모장 미리보기 카드를 추가.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -70,7 +82,10 @@
   - `CS8604`(null 참조 가능성), `CS4014`(비대기 비동기 호출), `CS0067`/`CS0414`(폐기된 이벤트 및 미사용 필드) 전량 정리.
 - **`publish/` 중복 OCR 모델 폴더(`models\v5`, 13.7MB) 자동 제거 ([ChatHelper.csproj](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/ChatHelper.csproj))**:
   - `Assets\Ocr`의 한국어 PP-OCRv5 모델만 유지하고 NuGet 기본 라틴어 중복 모델 폴더는 배포 시 자동 삭제되도록 개선.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -86,7 +101,10 @@
   - 제어판 > 디자인 탭에 **ChatGENIE 메모장 색상** 6종(`연노랑(기본)`, `화이트`, `스카이블루`, `민트`, `라벤더`, `피치핑크`) 선택 옵션 추가 및 저장 시 즉시 반영.
 - **추천 알약 `{}` 변수 포함 표시 ([SuggestionBar.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/SuggestionBar.xaml.cs))**:
   - 템플릿 본문에 `{송장번호}` 등 `{}` 자리표시자가 포함된 경우 추천 알약에 `{}` 표시 및 변수 목록 툴팁을 함께 제공.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -104,7 +122,10 @@
 ### 🐛 Fixed
 - **날짜/시간 문자열이 `송장`으로 오인식되던 문제 해결 ([ConsultationMemoService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/ConsultationMemoService.cs))**:
   - `2026-11-27 22:27:44` 같은 날짜·시간 포맷을 `송장`보다 먼저 판별해 **`📅 날짜`**로 정확히 분류되도록 수정.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -113,7 +134,10 @@
 ### ✨ Added / Changed
 - **프로그램 전체 명칭을 `ChatGENIE`로 통일 ([ChatHelper.csproj](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/ChatHelper.csproj), [AppConstants.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Constants/AppConstants.cs))**:
   - 기존 `답정너` / `DapJeongNer` / `DapJNR` 명칭을 메인 창, 로그인 창, 제어판, 임시메모(`ChatGENIE 임시메모`), 트레이 메뉴/풍선 알림, 단축키 검증 안내, 종료 확인 창(`ChatGENIE 종료` / `ChatGENIE를 종료할까요?`), `pack://` 리소스 URI 및 출력 실행 파일([ChatGENIE.exe](file:///C:/Users/taerin/Desktop/채팅도우미/publish/ChatGENIE.exe))까지 일괄 변경.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -128,7 +152,10 @@
 ### 🐛 Fixed
 - **종료 확인 창 구버전 명칭 수정 ([ExitConfirmWindow.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ExitConfirmWindow.xaml))**:
   - 창 제목 `"ChatHelper 종료"` → **`"답정너 (DapJNR) 종료"`**, 본문 `"ChatHelper를 종료할까요?"` → **`"답정너를 종료할까요?"`** 로 수정.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -141,7 +168,10 @@
 - **단어 단위 한(`ko`)/영(`en`) 바운딩 박스 교차 검증 ([OcrService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/OcrService.cs))**:
   - 줄 단위 비교 외에 `OcrLine.Words` 좌표 기반으로 한·영 혼합 줄에서도 소수점(`28.5Ah`), 영문/숫자 토큰(`ZOOM`, `KTX`), 한자 오인식(`丁` → `T`)을 영문 엔진 결과로 자동 보정.
 - **작은 엑셀 표 혼합 텍스트 OCR 통합 테스트 추가 ([AiAndOcrIntegrationTests.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper.Tests/AiAndOcrIntegrationTests.cs))**.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -164,7 +194,10 @@
 - **OCR 줄바꿈 소실 및 송장번호 한자/한글 오인식 해결 ([OcrService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/OcrService.cs))**:
   - `ocrResult.Lines` Y좌표 정렬을 통해 표/여러 줄 캡처 시 줄바꿈이 그대로 보존되도록 수정.
   - 그레이스케일 대비 보정 + 한(`ko`)/영(`en`) 이중 OCR 엔진 교차 검증을 도입해 숫자/송장번호(`0-` → `堡`, `우`, `수` 등) 깨짐 현상 해결.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -176,7 +209,10 @@
 - **`\ + M` (`\ㅡ`) 단어 담기 실패 및 `\m` 채팅창 잔류 수정 ([KeyboardHookService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/KeyboardHookService.cs))**:
   - `VK_SPACE` 버퍼 유지 길이를 15자 → 40자로 확장해 2~3어절 구문도 끊기지 않고 메모에 담기도록 수정.
   - `\+M` 입력 시 `token` 유무와 관계없이 `M` 키를 항상 가로채(`return (IntPtr)1;`) 채팅창에 `\m`이 찍히거나 `m`만 메모에 들어가는 현상을 차단.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -188,7 +224,10 @@
   - 하단 안내 영역을 **위아래 2줄**로 넓혀 `열기/닫기(Alt+N) · 단어담기(\+M)` / `클립보드(\+V) · 비우기(\+C) · 조합기(\+N)` 문구가 잘리지 않도록 수정.
 - **전체 UI 설명 문구 간결화 ([MainWindow.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/MainWindow.xaml), [ConsultationMemoWindow.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ConsultationMemoWindow.xaml), [QuickSearchWindow.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/QuickSearchWindow.xaml), [AppConstants.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Constants/AppConstants.cs))**:
   - 장황한 문장형 설명을 제거하고 **`기능명(단축키)`** 형식(예: `복사(Ctrl+C)`, `입력(Enter)`)으로 일관되게 정리.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -204,7 +243,10 @@
   - `\+V` 실행 시 `GetClipboardSequenceNumber()`로 직전 자동완성 붙여넣기(`LastInjectedClipboardSeq`)와 동일한 텍스트는 제외해 알약 문구가 임시메모에 들어가지 않도록 차단.
 - **임시메모 UI 개선 ([StickyMemoWindow.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/StickyMemoWindow.xaml))**:
   - 헤더의 `붙이기` 버튼을 제거(자석 도킹은 숨은 기능으로 유지), 닫기(`✕`) 버튼을 `32×30` 크기로 확대, 창 너비(`360px`) 및 하단 바 줄바꿈(`TextWrapping="Wrap"`) 적용으로 하단 설명 잘림 해결.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -218,7 +260,10 @@
 
 ### 🗑️ Removed
 - 완료된 구형 계획서 및 구버전 배치 파일 정리: `REFACTORING_AND_IMPROVEMENT_PLAN.md`, `docs/PLAN_v3.3.md`, `run.bat`, 구 실행 파일 `publish/ChatHelper.exe`.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -240,7 +285,10 @@
 - **변수 `📋` 클립보드 다중줄/UI 잡음 정제 및 OCR `&` 오인식 보정 ([ConsultationMemoService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/ConsultationMemoService.cs), [OcrService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/OcrService.cs))**:
   - `송장\n입력\n456-8280-8146...`처럼 여러 줄/UI 단어가 섞여 들어갈 때 의미 패턴에 맞는 단일 줄만 정제 추출(`SanitizeClipboardForVariable`).
   - 숫자 사이 `0-`가 `&`로 뭉개지는 OCR 오인식(`456-828&8150` → `456-8280-8150`) 자동 보정(`NormalizeNumericOcrArtifacts`).
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -253,7 +301,10 @@
   - `Alt+N` 또는 마스터창 **`메모지 (N)`** 버튼으로 즉시 열기/닫기, 투명도(`MemoOpacity`) 적용.
 - **스무고개 답변 조합기([ConsultationMemoWindow.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ConsultationMemoWindow.xaml.cs))와의 역할 분리 및 연동**:
   - 마스터창 **`스무고개`** 버튼, `\+N`, 포스트잇 내 **`🧩 스무고개`** 버튼으로 호출하며, 포스트잇 메모지에 모아둔 값들을 `{송장번호}`/`{1}` 변수에 자동 공급하거나 드래그 앤 드롭으로 바로 결합 가능.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -266,7 +317,10 @@
   - `\` 입력이 버퍼를 지워 `"단어거 잘림"`이 `"단"`으로 잘리던 문제를 차단하고, 알약 제안 여부와 무관하게 사용자가 입력한 단어 원문 그대로를 자유 메모에 추가하도록 수정.
 - **최종 완성 문장 미리보기 높이 2배 확대 ([ConsultationMemoWindow.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ConsultationMemoWindow.xaml))**:
   - 창 높이를 `760px`, 미리보기 입력란(`TxtFinalPreview`) 높이를 `86px` → `175px`로 확대.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -282,7 +336,10 @@
 
 ### 🗑️ Removed
 - 중복 창 [ConsultationMemoHud.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ConsultationMemoHud.xaml) / `ConsultationMemoHud.xaml.cs` 제거.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -302,7 +359,10 @@
   - 높이가 작은 1줄 캡처(`h < 60` 또는 `w < 220`)는 **3배 확대 + 24px 흰색 여백(Padding)**을 추가해 Windows OCR이 숫자·코드를 정확히 인식하도록 개선.
 - **단축키 충돌 검사 누락 수정 ([HotkeyValidator.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/HotkeyValidator.cs), [ControlPanelWindow.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ControlPanelWindow.xaml.cs))**:
   - 기본 단축키(`Alt+S`) 예외를 제거하고, 템플릿 검색 단축키와 메모 열기 단축키 간의 내부 중복 및 OS `RegisterHotKey` 실시간 선점 검사가 모두 동작하도록 수정.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -322,7 +382,10 @@
 - **`+ 메모` 버튼 흰색 글씨 가독성 수정 ([SuggestionBar.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/SuggestionBar.xaml))**: 파스텔 배경 위에서 보이지 않던 `#FFFFFF` 글씨를 `ThemeAccentText` + `ThemeAccentBorder` 스타일로 수정.
 - **`\ + C` 메모 초기화 미작동 수정 ([KeyboardHookService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/KeyboardHookService.cs))**: `\` 직후 대기 큐 정리 및 `_hasActiveMemos` 상태와 무관하게 `\+C`가 즉시 초기화를 수행하도록 수정.
 - **`Win + V` / 캡처 이미지 클립보드 인식 누락 수정 ([ClipboardSmartService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/ClipboardSmartService.cs), [MainWindow.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/MainWindow.xaml.cs))**: `\+V` 및 HUD `📋 클립보드 담기`가 텍스트 전용 함수 대신 `ClipboardSmartService`(PNG/DIB 이미지 OCR + 텍스트)를 사용하도록 개선.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 
@@ -352,7 +415,10 @@
   - **DPAPI 아이디 암호화**: `KeepLoggedIn == false`이면 디스크에 아이디를 저장하지 않으며, `true`일 때도 Windows DPAPI(`CryptProtectData`, 현재 Windows 사용자 계정 전용)로 암호화된 `EncryptedUserId`만 저장(평문 `CurrentUserId`는 `[JsonIgnore]`).
   - **7일 달력 기준 로그 자동 삭제(방안 C)** & 민감정보 마스킹: 현재 날짜 기준 7일이 지난 로그 파일은 자동 삭제되며, 로그인 ID·번역 원문/결과·고객 대화 내용은 디스크 로그에 기록하지 않음.
   - **빌드 자동 정리**: `ChatHelper.csproj` `AfterTargets="Publish"` 타겟이 `publish/` 내 `config.json`, `*.log`, `*.csv`, `.env`, `*.tmp`를 자동 삭제.
-- **GAS 재배포 필요 여부**: 불필요.
+- **Google Chat 웹훅 알림 미수신(`400 Bad Request`) 수정 및 앱 직접 발송 폴백 추가 ([GAS/Code.gs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/GAS/Code.gs), [DataSourceResolver.cs](file:///C:/Users/taerin/Desktop/Projects_Dev/채팅도우미/ChatHelper/Services/DataSourceResolver.cs))**:
+  - Google Chat 웹훅 API(`chat.googleapis.com`)가 정의되지 않은 `body`, `content` 필드를 `400 INVALID_ARGUMENT`로 거부하던 문제를 수정하여, 순수 `{ text: "..." }` JSON 페이로드만 전송하도록 보완.
+  - GAS를 새 버전으로 재배포하기 전에도 앱(`DataSourceResolver.SendDirectGoogleChatWebhookAsync`)에서 Google Chat 웹훅을 직접 발송하도록 이중 보장.
+- **GAS 재배포 필요 여부**: 선택 사항 (`GAS/Code.gs` 수정됨 — 단, C# 앱에서도 직접 Google Chat 웹훅을 발송하므로 GAS 재배포 전에도 즉시 작동).
 
 ---
 

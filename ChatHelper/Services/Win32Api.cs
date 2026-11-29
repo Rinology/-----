@@ -400,12 +400,12 @@ public static class Win32Api
 
         uint tid = GetWindowThreadProcessId(activeHwnd, out _);
 
-        // 마우스 포인터 기준 모드를 사용자가 선택한 경우
+        // 마우스 포인터 기준 모드를 사용자가 선택한 경우 (물리 마우스 커서 좌표를 그대로 반환하고 오프셋은 DIP 변환 후 적용)
         if (preferMousePointer)
         {
             GetCursorPos(out var mPt);
             x = mPt.X;
-            y = mPt.Y + 16;
+            y = mPt.Y;
             return true;
         }
 

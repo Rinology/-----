@@ -805,6 +805,17 @@ public partial class SuggestionBar : Window
                     null);
         }
 
+        if (placement == "MousePointer")
+        {
+            // 마우스 포인터 위치 기준: 마우스 커서 바로 우측 하단(+14, +18)에 밀착 표시하고 화면 맨 끝에서만 보정
+            double mLeft = Math.Max(workLeft + 10, Math.Min(mouseDipX + 14, workRight - w - 10));
+            double mRawTop = (mouseDipY + 18 + h > workBottom - 10)
+                ? (mouseDipY - h - 14)
+                : (mouseDipY + 18);
+            double mTop = Math.Max(workTop + 10, Math.Min(mRawTop, workBottom - h - 10));
+            return (mLeft, mTop, null);
+        }
+
         double workW = Math.Max(300, workRight - workLeft);
         double workH = Math.Max(300, workBottom - workTop);
         if (offsetY <= 0) offsetY = AppConstants.PillOffsetNormal;
@@ -815,7 +826,7 @@ public partial class SuggestionBar : Window
 
         // 입력 커서가 현재 모니터 작업 영역을 벗어났거나 표시하기 애매한 경우 마우스 커서로 폴백
         bool caretOutOfScreen = dipX < workLeft - 10 || dipX > workRight + 10 || dipY < workTop - 10 || dipY > workBottom + 10;
-        if (caretOutOfScreen && placement != "MousePointer")
+        if (caretOutOfScreen)
         {
             anchorX = mouseDipX;
             anchorY = mouseDipY + 16;

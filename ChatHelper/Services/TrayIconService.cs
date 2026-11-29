@@ -177,7 +177,6 @@ public class TrayIconService : IDisposable
             Win32Api.AppendMenu(hMenu, Win32Api.MF_SEPARATOR, 0, "");
             Win32Api.AppendMenu(hMenu, Win32Api.MF_STRING, 4, "🔄 CSV 템플릿 다시 불러오기");
             Win32Api.AppendMenu(hMenu, Win32Api.MF_STRING, 5, "☁️ 구글 시트에서 최신 동기화");
-            Win32Api.AppendMenu(hMenu, Win32Api.MF_STRING, 6, "🔑 다른 사용자로 로그온...");
             Win32Api.AppendMenu(hMenu, Win32Api.MF_SEPARATOR, 0, "");
             Win32Api.AppendMenu(hMenu, Win32Api.MF_STRING, 99, "❌ 프로그램 종료");
 

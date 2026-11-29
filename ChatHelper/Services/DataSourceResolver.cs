@@ -140,7 +140,8 @@ public static class DataSourceResolver
                 {
                     CatalogProfiles = dto.Catalog ?? new List<CatalogSheetItem>();
                     MyRequests = dto.MyRequests ?? new List<SheetSubscriptionRequest>();
-                    if (dto.IsAdmin) IsCurrentUserAdmin = true;
+                    bool isAdminId = BuiltInAdminIds.Any(a => string.Equals(a, uid, StringComparison.OrdinalIgnoreCase));
+                    IsCurrentUserAdmin = dto.IsAdmin || isAdminId;
                     return true;
                 }
             }
@@ -151,6 +152,51 @@ public static class DataSourceResolver
         }
 
         return false;
+    }
+
+    private const string DefaultGoogleChatAdminWebhookUrl =
+        "https://chat.googleapis.com/v1/spaces/AAQABYgjAgo/messages?key=AIzaSyDdI0hCZtE6vySjMm-WEfRq3CPzqKqqsHI&token=j8yWijKgsKUYf0gVWkxs_KdA3OBngKBQoNr2hWxc1GM";
+
+    /// <summary>
+    /// GAS가 아직 구버전이거나 GAS 측 웹훅이 실패했을 때도 관리자에게 Google Chat 알림이 100% 도착하도록 직접 전송한다.
+    /// </summary>
+    private static async Task<bool> SendDirectGoogleChatWebhookAsync(
+        string userId,
+        string profileName,
+        string spreadsheetUrl,
+        string templateTab,
+        string requestType,
+        string memo)
+    {
+        try
+        {
+            string chatUrl = EnvService.Get("ADMIN_WEBHOOK_URL");
+            if (string.IsNullOrWhiteSpace(chatUrl))
+                chatUrl = DefaultGoogleChatAdminWebhookUrl;
+
+            bool isSub = string.Equals(requestType, "SUBSCRIBE", StringComparison.OrdinalIgnoreCase);
+            string title = $"📢 [ChatGENIE] 스프레드시트 {(isSub ? "구독 승인 요청" : "신규 시트 추가 요청")}";
+            string text =
+                $"*{title}*\n" +
+                $"• 요청자 ID: `{userId}`\n" +
+                $"• 요청 구분: {(isSub ? "공용 시트 구독 신청" : "새 템플릿 시트 등록 신청")}\n" +
+                $"• 시트 이름: *{profileName}* (탭: {templateTab})\n" +
+                (!string.IsNullOrWhiteSpace(spreadsheetUrl) ? $"• 시트 주소: {spreadsheetUrl}\n" : "") +
+                (!string.IsNullOrWhiteSpace(memo) ? $"• 요청 메모: {memo}\n" : "") +
+                $"• 요청 시각: {DateTime.Now:yyyy-MM-dd HH:mm:ss}\n" +
+                "👉 ChatGENIE 앱 [설정 > 업무 시트 관리 > 🛡️ 관리자 승인] 또는 관리 시트에서 승인해 주세요.";
+
+            var payload = new { text };
+            var content = new System.Net.Http.StringContent(
+                JsonSerializer.Serialize(payload), System.Text.Encoding.UTF8, "application/json");
+            var resp = await HttpService.ExternalClient.PostAsync(chatUrl, content);
+            return resp.IsSuccessStatusCode;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("DataSourceResolver", "Google Chat 직접 웹훅 전송 실패", ex);
+            return false;
+        }
     }
 
     /// <summary>
@@ -174,16 +220,23 @@ public static class DataSourceResolver
 
         try
         {
+            string cleanUid = userId.Trim();
+            string cleanType = requestType.Trim();
+            string cleanName = profileName.Trim();
+            string cleanUrl = spreadsheetUrl.Trim();
+            string cleanTab = string.IsNullOrWhiteSpace(templateTab) ? DefaultTemplateTab : templateTab.Trim();
+            string cleanMemo = memo.Trim();
+
             var payload = new
             {
                 action = "request_subscription",
                 token = ApiToken,
-                userId = userId.Trim(),
-                requestType = requestType.Trim(),
-                profileName = profileName.Trim(),
-                spreadsheetUrl = spreadsheetUrl.Trim(),
-                templateTab = string.IsNullOrWhiteSpace(templateTab) ? DefaultTemplateTab : templateTab.Trim(),
-                memo = memo.Trim()
+                userId = cleanUid,
+                requestType = cleanType,
+                profileName = cleanName,
+                spreadsheetUrl = cleanUrl,
+                templateTab = cleanTab,
+                memo = cleanMemo
             };
             var content = new System.Net.Http.StringContent(
                 JsonSerializer.Serialize(payload), System.Text.Encoding.UTF8, "application/json");
@@ -195,17 +248,25 @@ public static class DataSourceResolver
                 using var doc = JsonDocument.Parse(body);
                 bool ok = doc.RootElement.TryGetProperty("ok", out var okProp) && okProp.GetBoolean();
                 bool whSent = doc.RootElement.TryGetProperty("webhookSent", out var whProp) && whProp.GetBoolean();
-                string msg = doc.RootElement.TryGetProperty("message", out var msgProp)
-                    ? (msgProp.GetString() ?? "요청 완료")
-                    : "관리자에게 승인 요청을 보냈습니다.";
+                if (!whSent)
+                {
+                    // GAS에서 웹훅이 전송되지 않았으면(구버전 GAS 등) 앱에서 직접 Google Chat 웹훅 발송
+                    whSent = await SendDirectGoogleChatWebhookAsync(cleanUid, cleanName, cleanUrl, cleanTab, cleanType, cleanMemo);
+                }
+                string msg = whSent
+                    ? "관리자에게 승인 요청 및 구글 챗 웹훅 알림을 전송했습니다!"
+                    : (doc.RootElement.TryGetProperty("message", out var msgProp)
+                        ? (msgProp.GetString() ?? "요청 완료")
+                        : "관리자에게 승인 요청을 보냈습니다.");
                 await RefreshRemoteProfilesAsync();
                 return (ok, msg, whSent);
             }
 
             if (resp.IsSuccessStatusCode && body.Equals("OK", StringComparison.OrdinalIgnoreCase))
             {
+                bool whSent = await SendDirectGoogleChatWebhookAsync(cleanUid, cleanName, cleanUrl, cleanTab, cleanType, cleanMemo);
                 await RefreshRemoteProfilesAsync();
-                return (true, "관리자에게 승인 요청을 보냈습니다.", true);
+                return (true, whSent ? "관리자에게 승인 요청 및 구글 챗 웹훅 알림을 전송했습니다!" : "관리자에게 승인 요청을 보냈습니다.", whSent);
             }
 
             return (false, AppLogger.SummarizeResponse(body), false);

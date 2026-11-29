@@ -123,9 +123,12 @@ public partial class ControlPanelWindow
 
         if (TabAdminApproval != null)
         {
-            TabAdminApproval.Visibility = DataSourceResolver.IsCurrentUserAdmin
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            bool isAdmin = DataSourceResolver.IsCurrentUserAdmin;
+            TabAdminApproval.Visibility = isAdmin ? Visibility.Visible : Visibility.Collapsed;
+            if (!isAdmin && TabSheetManager != null && TabSheetManager.SelectedItem == TabAdminApproval)
+            {
+                TabSheetManager.SelectedIndex = 0;
+            }
         }
     }
 

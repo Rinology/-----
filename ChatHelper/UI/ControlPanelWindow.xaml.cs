@@ -255,6 +255,7 @@ public partial class ControlPanelWindow : Window
     {
         if (_isInitializing) return;
         UpdateSlashOnlyLock();
+        ApplyCurrentUiToConfig(saveToDisk: true);
     }
 
     private void UpdateSlashOnlyLock()
@@ -305,47 +306,37 @@ public partial class ControlPanelWindow : Window
         LblStatusBar.Text = tSuccess ? "최신 정보 동기화 완료." : "동기화 실패.";
     }
 
-    private void BtnRelogin_Click(object sender, RoutedEventArgs e)
-    {
-        var loginWin = new LoginWindow(_authService, _configManager);
-        if (loginWin.ShowDialog() == true)
-        {
-            UpdateUserInfoDisplay();
-            LblStatusBar.Text = $"사용자 '{_authService.CurrentUser?.UserId}' 로그인 완료.";
-        }
-    }
-
     // --- 확인 및 저장 ---
-    private void BtnSaveAndClose_Click(object sender, RoutedEventArgs e)
+    private void ApplyCurrentUiToConfig(bool saveToDisk)
     {
+        if (_isInitializing) return;
         var cfg = _configManager.Config;
-        cfg.GlobalHotkey = TxtGlobalHotkey.Text.Trim();
-        cfg.MemoHotkey = string.IsNullOrWhiteSpace(TxtMemoHotkey?.Text) ? "Alt+N" : TxtMemoHotkey.Text.Trim();
-        cfg.TriggerKey = string.IsNullOrEmpty(TxtTriggerKey.Text) ? "\\" : TxtTriggerKey.Text;
-        cfg.EnableNumberSelection = ChkNumbers.IsChecked == true;
+        if (TxtGlobalHotkey != null) cfg.GlobalHotkey = TxtGlobalHotkey.Text.Trim();
+        if (TxtMemoHotkey != null) cfg.MemoHotkey = string.IsNullOrWhiteSpace(TxtMemoHotkey.Text) ? "Alt+N" : TxtMemoHotkey.Text.Trim();
+        if (TxtTriggerKey != null) cfg.TriggerKey = string.IsNullOrEmpty(TxtTriggerKey.Text) ? "\\" : TxtTriggerKey.Text;
+        if (ChkNumbers != null) cfg.EnableNumberSelection = ChkNumbers.IsChecked == true;
 
-        if (RadioSlashOnly.IsChecked == true)
+        if (RadioSlashOnly?.IsChecked == true)
         {
             cfg.CompleteKeyMode = "SlashOnly";
-            cfg.DisplayMode = "InlinePill"; // SlashOnly는 1개 단일 칩으로 고정
+            cfg.DisplayMode = "InlinePill";
         }
-        else if (RadioShiftSpace.IsChecked == true)
+        else if (RadioShiftSpace?.IsChecked == true)
         {
             cfg.CompleteKeyMode = "ShiftSpace";
-            cfg.DisplayMode = RadioModeManual.IsChecked == true ? "ManualOnly" : "InlinePill";
+            cfg.DisplayMode = RadioModeManual?.IsChecked == true ? "ManualOnly" : "InlinePill";
         }
         else
         {
             cfg.CompleteKeyMode = "SlashTab";
-            if (RadioModeHorizontal.IsChecked == true)
+            if (RadioModeHorizontal?.IsChecked == true)
                 cfg.DisplayMode = "HorizontalBar";
-            else if (RadioModeManual.IsChecked == true)
+            else if (RadioModeManual?.IsChecked == true)
                 cfg.DisplayMode = "ManualOnly";
             else
                 cfg.DisplayMode = "InlinePill";
         }
 
-        // 멀티 알약 최대 개수 저장 (3~10)
         if (CmbMaxCandidates != null && CmbMaxCandidates.SelectedIndex >= 0)
         {
             cfg.MaxCandidatesCount = CmbMaxCandidates.SelectedIndex + AppConstants.MinCandidatesCount;
@@ -355,9 +346,9 @@ public partial class ControlPanelWindow : Window
         cfg.AccentColor = GetSelectedAccentColor();
         ThemeManager.ApplyTheme(cfg.Theme, cfg.AccentColor);
 
-        if (RadioPillScale1.IsChecked == true)
+        if (RadioPillScale1?.IsChecked == true)
             cfg.PillScale = AppConstants.PillScaleNormal;
-        else if (RadioPillScale3.IsChecked == true)
+        else if (RadioPillScale3?.IsChecked == true)
             cfg.PillScale = AppConstants.PillScaleExtraLarge;
         else if (RadioPillScale4?.IsChecked == true)
             cfg.PillScale = AppConstants.PillScaleXLarge;
@@ -366,75 +357,78 @@ public partial class ControlPanelWindow : Window
         else
             cfg.PillScale = AppConstants.PillScaleLarge;
 
-        // 알약 위치 및 간격 저장 (4배 이상은 반드시 마우스 포인터 위치로 강제)
         if (cfg.PillScale >= 4)
         {
             cfg.PillPlacement = "MousePointer";
         }
-        else if (RadioPosFixed.IsChecked == true)
+        else if (RadioPosFixed?.IsChecked == true)
         {
             cfg.PillPlacement = "ScreenBottomRight";
         }
-        else if (RadioPosMouse.IsChecked == true)
+        else if (RadioPosMouse?.IsChecked == true)
         {
             cfg.PillPlacement = "MousePointer";
         }
         else
         {
             cfg.PillPlacement = "CursorNearby";
-            if (RadioPosFar.IsChecked == true) cfg.PillOffsetY = AppConstants.PillOffsetFar;
-            else if (RadioPosNearby1.IsChecked == true) cfg.PillOffsetY = AppConstants.PillOffsetTight;
+            if (RadioPosFar?.IsChecked == true) cfg.PillOffsetY = AppConstants.PillOffsetFar;
+            else if (RadioPosNearby1?.IsChecked == true) cfg.PillOffsetY = AppConstants.PillOffsetTight;
             else cfg.PillOffsetY = AppConstants.PillOffsetNormal;
         }
 
-        // 창 투명도 (흐리게) 저장
-        if (RadioOpacity70.IsChecked == true) cfg.WindowOpacity = 0.70;
-        else if (RadioOpacity80.IsChecked == true) cfg.WindowOpacity = 0.80;
-        else if (RadioOpacity90.IsChecked == true) cfg.WindowOpacity = 0.90;
+        if (RadioOpacity70?.IsChecked == true) cfg.WindowOpacity = 0.70;
+        else if (RadioOpacity80?.IsChecked == true) cfg.WindowOpacity = 0.80;
+        else if (RadioOpacity90?.IsChecked == true) cfg.WindowOpacity = 0.90;
         else cfg.WindowOpacity = 1.0;
 
-        // 상태창 투명도 저장
-        if (RadioStatusOpacity45.IsChecked == true) cfg.StatusWindowOpacity = 0.45;
-        else if (RadioStatusOpacity65.IsChecked == true) cfg.StatusWindowOpacity = 0.65;
-        else if (RadioStatusOpacity85.IsChecked == true) cfg.StatusWindowOpacity = 0.85;
+        if (RadioStatusOpacity45?.IsChecked == true) cfg.StatusWindowOpacity = 0.45;
+        else if (RadioStatusOpacity65?.IsChecked == true) cfg.StatusWindowOpacity = 0.65;
+        else if (RadioStatusOpacity85?.IsChecked == true) cfg.StatusWindowOpacity = 0.85;
         else cfg.StatusWindowOpacity = 1.0;
 
-        // 상담 메모 HUD 투명도 저장
         if (RadioMemoOpacity70?.IsChecked == true) cfg.MemoOpacity = 0.70;
         else if (RadioMemoOpacity80?.IsChecked == true) cfg.MemoOpacity = 0.80;
         else if (RadioMemoOpacity90?.IsChecked == true) cfg.MemoOpacity = 0.90;
         else cfg.MemoOpacity = 1.0;
 
-        cfg.ShowStatusWindow = ChkShowStatusWindow.IsChecked == true;
-        cfg.EnableMathCalc = ChkEnableMathCalc.IsChecked == true;
-        cfg.EnableConsultationMemo = ChkEnableConsultationMemo.IsChecked == true;
-        cfg.EnableKoToEnTranslation = ChkEnableTranslation.IsChecked == true;
-        if (CmbTranslationDirection.SelectedItem is System.Windows.Controls.ComboBoxItem transDirItem &&
+        if (ChkShowStatusWindow != null) cfg.ShowStatusWindow = ChkShowStatusWindow.IsChecked == true;
+        if (ChkEnableMathCalc != null) cfg.EnableMathCalc = ChkEnableMathCalc.IsChecked == true;
+        if (ChkEnableConsultationMemo != null) cfg.EnableConsultationMemo = ChkEnableConsultationMemo.IsChecked == true;
+        if (ChkEnableTranslation != null) cfg.EnableKoToEnTranslation = ChkEnableTranslation.IsChecked == true;
+        if (CmbTranslationDirection?.SelectedItem is System.Windows.Controls.ComboBoxItem transDirItem &&
             transDirItem.Tag != null)
         {
             cfg.TranslationDirection = transDirItem.Tag.ToString() ?? "Auto";
         }
-        if (CmbAutoHideSeconds.SelectedItem is System.Windows.Controls.ComboBoxItem hideItem &&
+        if (CmbAutoHideSeconds?.SelectedItem is System.Windows.Controls.ComboBoxItem hideItem &&
             int.TryParse(hideItem.Tag?.ToString(), out int hideSec))
         {
             cfg.AutoHideSeconds = Math.Clamp(hideSec, AppConstants.MinAutoHideSeconds, AppConstants.MaxAutoHideSeconds);
         }
 
-        // 자동 동기화 주기 저장
-        if (CmbAutoSyncInterval.SelectedItem is ComboBoxItem selectedSync &&
+        if (CmbAutoSyncInterval?.SelectedItem is ComboBoxItem selectedSync &&
             int.TryParse(selectedSync.Tag?.ToString(), out int minutes))
         {
             cfg.AutoSyncIntervalMinutes = minutes;
         }
 
-        cfg.QuickSaveWithoutDialog = ChkQuickSaveWithoutDialog.IsChecked == true;
+        if (ChkQuickSaveWithoutDialog != null) cfg.QuickSaveWithoutDialog = ChkQuickSaveWithoutDialog.IsChecked == true;
         if (ChkLogoutOnExit != null)
         {
             cfg.LogoutOnExit = ChkLogoutOnExit.IsChecked == true;
         }
 
-        _configManager.Save();
-        SettingsChanged?.Invoke();
+        if (saveToDisk)
+        {
+            _configManager.Save();
+            SettingsChanged?.Invoke();
+        }
+    }
+
+    private void BtnSaveAndClose_Click(object sender, RoutedEventArgs e)
+    {
+        ApplyCurrentUiToConfig(saveToDisk: true);
         Close();
     }
 
@@ -450,7 +444,7 @@ public partial class ControlPanelWindow : Window
     private void RadioAccent_Checked(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
-        ThemeManager.ApplyTheme(ThemeManager.ThemeFluentLight, GetSelectedAccentColor());
+        ApplyCurrentUiToConfig(saveToDisk: true);
         UpdateDesignPreview();
     }
 
@@ -459,6 +453,7 @@ public partial class ControlPanelWindow : Window
         if (_isInitializing) return;
         UpdateSlashOnlyLock();
         UpdatePillScalePlacementLock();
+        ApplyCurrentUiToConfig(saveToDisk: true);
         UpdateDesignPreview();
     }
 
@@ -615,42 +610,43 @@ public partial class ControlPanelWindow : Window
         }
         else if (RadioPosMouse?.IsChecked == true)
         {
-            // 마우스 포인터 위치 기준 (마우스 커서 배지 바로 아래)
-            PreviewPillBorder.HorizontalAlignment = HorizontalAlignment.Right;
+            // 마우스 포인터 위치 기준 (빨간 마우스 포인터 배지 바로 아래에 밀착)
+            PreviewPillBorder.HorizontalAlignment = HorizontalAlignment.Left;
             PreviewPillBorder.VerticalAlignment = VerticalAlignment.Top;
-            PreviewPillBorder.Margin = new Thickness(8, 36, 12, 0);
+            PreviewPillBorder.Margin = new Thickness(95, 36, 8, 0);
         }
         else if (RadioPosFar?.IsChecked == true)
         {
             // 채팅창 시야 확보용 원거리 (+65px)
             PreviewPillBorder.HorizontalAlignment = HorizontalAlignment.Left;
             PreviewPillBorder.VerticalAlignment = VerticalAlignment.Top;
-            PreviewPillBorder.Margin = new Thickness(12, 56, 12, 0);
+            PreviewPillBorder.Margin = new Thickness(8, 58, 8, 0);
         }
         else if (RadioPosNearby1?.IsChecked == true)
         {
             // 채팅 커서 바로 근처 밀착 (+15px)
             PreviewPillBorder.HorizontalAlignment = HorizontalAlignment.Left;
             PreviewPillBorder.VerticalAlignment = VerticalAlignment.Top;
-            PreviewPillBorder.Margin = new Thickness(12, 4, 12, 0);
+            PreviewPillBorder.Margin = new Thickness(8, 4, 8, 0);
         }
         else
         {
             // 채팅 커서 기준 넉넉한 간격 (+35px · 기본 권장)
             PreviewPillBorder.HorizontalAlignment = HorizontalAlignment.Left;
             PreviewPillBorder.VerticalAlignment = VerticalAlignment.Top;
-            PreviewPillBorder.Margin = new Thickness(12, 26, 12, 0);
+            PreviewPillBorder.Margin = new Thickness(8, 24, 8, 0);
         }
 
         if (PreviewLocationText != null)
-            PreviewLocationText.Text = $"표시 위치 ➔ [{posDesc}]";
+            PreviewLocationText.Text = $"📍 표시 위치: {posDesc}";
 
         if (PreviewSummaryText != null)
-            PreviewSummaryText.Text = $"현재 미리보기: 알약 {(int)(pillAlpha * 100)}% · 마스터창 {(int)(statusAlpha * 100)}% · 메모 {(int)(memoAlpha * 100)}% · 크기 {scale}단계 · {posDesc}";
+            PreviewSummaryText.Text = $"현재 적용됨: 알약 {(int)(pillAlpha * 100)}% · 도킹바 {(int)(statusAlpha * 100)}% · 메모 {(int)(memoAlpha * 100)}% · 크기 {scale}단계 · {posDesc}";
     }
 
     private void BtnClose_Click(object sender, RoutedEventArgs e)
     {
+        ApplyCurrentUiToConfig(saveToDisk: true);
         Close();
     }
 }

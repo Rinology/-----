@@ -33,11 +33,10 @@
                 </Grid>
             </Border>
 
-            <!-- 1.5. 상단 통합 헤더: 로그인 계정 · 종료 시 로그아웃 체크 · 시트 자동 갱신 주기 (기존 동기화&계정 탭 통합) -->
+            <!-- 1.5. 상단 통합 헤더: 로그인 계정 · 종료 시 로그아웃 체크 · 시트 자동 갱신 주기 -->
             <Border Grid.Row="1" Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="8" Padding="14,8" Margin="14,10,14,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
@@ -46,20 +45,20 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock x:Name="LblCurrentUserInfo" Grid.Column="0" Text="로그인 정보 로드 중..." FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentText}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <CheckBox x:Name="ChkLogoutOnExit" Grid.Column="1" Content="종료 시 로그아웃 (다음 실행 시 아이디 새로 입력)" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <Button Grid.Column="2" Content="다른 계정 로그온" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="10,0" Click="BtnRelogin_Click"/>
+                    <TextBlock x:Name="LblCurrentUserInfo" Grid.Column="0" Text="로그인 정보 로드 중..." FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentText}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <CheckBox x:Name="ChkLogoutOnExit" Grid.Column="1" Content="종료 시 로그아웃" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                              ToolTip="체크 시 프로그램을 종료할 때 자동 로그인을 해제하여 다음 실행 시 아이디를 새로 입력합니다"/>
 
-                    <TextBlock Grid.Column="4" Text="시트 자동 갱신 주기:" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="CmbAutoSyncInterval" Grid.Column="5" Width="175" Height="28" VerticalContentAlignment="Center" FontSize="12" Margin="0,0,8,0">
-                        <ComboBoxItem Content="5분마다 자동 갱신" Tag="5"/>
-                        <ComboBoxItem Content="10분마다 자동 갱신" Tag="10"/>
-                        <ComboBoxItem Content="15분마다 자동 갱신 (권장)" Tag="15"/>
-                        <ComboBoxItem Content="30분마다 자동 갱신" Tag="30"/>
-                        <ComboBoxItem Content="60분(1시간)마다 갱신" Tag="60"/>
-                        <ComboBoxItem Content="자동 갱신 사용 안 함 (수동)" Tag="0"/>
+                    <TextBlock Grid.Column="3" Text="자동 갱신:" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="CmbAutoSyncInterval" Grid.Column="4" Width="155" Height="28" VerticalContentAlignment="Center" FontSize="12" Margin="0,0,8,0">
+                        <ComboBoxItem Content="5분마다" Tag="5"/>
+                        <ComboBoxItem Content="10분마다" Tag="10"/>
+                        <ComboBoxItem Content="15분마다 (권장)" Tag="15"/>
+                        <ComboBoxItem Content="30분마다" Tag="30"/>
+                        <ComboBoxItem Content="60분마다" Tag="60"/>
+                        <ComboBoxItem Content="수동 갱신만" Tag="0"/>
                     </ComboBox>
-                    <Button Grid.Column="6" Content="🔄 지금 동기화" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="12,0" Click="BtnSyncAll_Click"/>
+                    <Button Grid.Column="5" Content="🔄 지금 동기화" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="12,0" Click="BtnSyncAll_Click"/>
                     <CheckBox x:Name="ChkQuickSaveWithoutDialog" Visibility="Collapsed"/>
                 </Grid>
             </Border>
@@ -631,14 +630,23 @@
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- 우측: 실시간 예시 화면 (Live Preview) -->
-                        <Border Grid.Column="2" Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="8" Padding="16">
+                        <!-- 우측: 직관적인 실시간 모니터 미니맵 & 미리보기 -->
+                        <Border Grid.Column="2" Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="8" Padding="14">
                             <StackPanel>
-                                <TextBlock Text="실시간 예시 화면 (미리보기)" FontWeight="Bold" FontSize="14.5" Foreground="{DynamicResource ThemeAccentText}" Margin="0,0,0,4"/>
-                                <TextBlock Text="좌측 옵션을 변경하면 아래 예시 화면에서 컬러·모양·크기·투명도·위치를 즉시 확인할 수 있습니다." FontSize="11.5" Foreground="{DynamicResource ThemeSubText}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="🖥️ 실시간 화면 미리보기" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource ThemeAccentText}" VerticalAlignment="Center"/>
+                                    <Border Background="#ECFDF5" BorderBrush="#6EE7B7" BorderThickness="1" CornerRadius="10" Padding="8,2" HorizontalAlignment="Right">
+                                        <TextBlock Text="⚡ 선택 즉시 자동 반영" FontSize="10.5" FontWeight="Bold" Foreground="#065F46"/>
+                                    </Border>
+                                </Grid>
 
-                                <!-- 가상 모니터 배경 캔버스 (투명도 비침 체감용 체크/채팅 배경) -->
-                                <Border Background="#DCE6F2" BorderBrush="#94A3B8" BorderThickness="2" CornerRadius="10" Padding="14" Height="370">
+                                <!-- 현재 선택된 위치 배너 -->
+                                <Border Background="#EFF6FF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                                    <TextBlock x:Name="PreviewLocationText" Text="📍 표시 위치: 채팅 커서 기준 (+35px)" FontSize="12" FontWeight="Bold" Foreground="#1E3A8A"/>
+                                </Border>
+
+                                <!-- 미니 모니터 화면 (어디에 뜨는지 직관적으로 보여주는 캔버스) -->
+                                <Border Background="#CBD5E1" BorderBrush="#64748B" BorderThickness="2" CornerRadius="10" Padding="10" Height="375">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -646,114 +654,104 @@
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
 
-                                        <!-- 뒤편 가상 채팅창 배경 (투명도에 따라 알약 뒤로 비침) -->
-                                        <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,0,0,8">
-                                            <StackPanel>
-                                                <TextBlock Text="[뒤편 채팅창 화면 예시]" FontSize="10.5" FontWeight="Bold" Foreground="#64748B"/>
-                                                <TextBlock Text="고객: 배송은 언제쯤 출발하나요?" FontSize="12" Foreground="#334155" Margin="0,2,0,2"/>
+                                        <!-- 1. 가상 채팅 입력창 (키보드 커서 기준점) -->
+                                        <Border x:Name="PreviewCaretAnchorBox" Grid.Row="0" Background="#FFFFFF" BorderBrush="#94A3B8" BorderThickness="1.5" CornerRadius="6" Padding="10,7">
+                                            <Grid>
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <TextBlock Text="상담원 입력창: 배송" FontSize="11.5" FontWeight="Bold" Foreground="#0F172A"/>
-                                                    <Border Background="#2563EB" Width="2" Height="14" Margin="2,0,8,0" VerticalAlignment="Center"/>
-                                                    <TextBlock x:Name="PreviewLocationText" Text="표시 위치 ➔ [채팅 커서 기준 +35px]" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentText}"/>
+                                                    <Border Background="#1E293B" CornerRadius="4" Padding="5,2" Margin="0,0,7,0">
+                                                        <TextBlock Text="⌨️ 채팅 입력창 커서" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                                    </Border>
+                                                    <TextBlock Text="배송" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center"/>
+                                                    <Border Background="#2563EB" Width="2.5" Height="15" Margin="2,0,0,0" VerticalAlignment="Center"/>
                                                 </StackPanel>
-                                            </StackPanel>
+                                                <TextBlock Text="(뒤 창 글씨로 투명도 확인)" FontSize="10" Foreground="#64748B" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Grid>
                                         </Border>
 
-                                        <!-- 중앙: 추천 알약 실시간 프리뷰 (위·뒤·아래에 실제 채팅 대화 여러 줄을 깔아 투명도 비침과 위치 이동이 명확히 보이도록 구성) -->
-                                        <Grid Grid.Row="1" VerticalAlignment="Stretch" Margin="0,4">
-                                            <Border Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10,8">
-                                                <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="고객: 오늘 주문하면 언제 발송되나요? 택배사도 궁금합니다." FontSize="11.5" Foreground="#334155" Margin="0,2"/>
-                                                    <TextBlock Text="상담원: 평일 오후 2시 이전 주문 건은 당일 출고됩니다." FontSize="11.5" Foreground="#0F172A" FontWeight="SemiBold" Margin="0,2"/>
-                                                    <TextBlock Text="고객: 감사합니다! 송장번호는 어디서 확인하나요?" FontSize="11.5" Foreground="#334155" Margin="0,2"/>
-                                                    <TextBlock Text="상담원: 출고 후 알림톡으로 송장번호가 자동 발송됩니다." FontSize="11.5" Foreground="#0F172A" FontWeight="SemiBold" Margin="0,2"/>
-                                                    <TextBlock Text="※ 투명도(70%~100%)와 위치 설정에 따라 알약의 위치·비침이 실시간으로 바뀝니다." FontSize="11" Foreground="#2563EB" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                                        <!-- 2. 중앙 모니터 영역 (뒤편 배경 텍스트 + 마우스 포인터 앵커 + 알약 + 임시메모) -->
+                                        <Grid Grid.Row="1" Margin="0,6">
+                                            <!-- 투명도 비침 확인용 선명한 배경 줄무늬 카드 -->
+                                            <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                                <StackPanel>
+                                                    <TextBlock Text="💬 뒤편 채팅창 대화 화면 (투명도 비침 확인용)" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,4"/>
+                                                    <TextBlock Text="• 고객: 오늘 주문하면 언제 발송되나요?" FontSize="11.5" Foreground="#334155" Margin="0,2"/>
+                                                    <TextBlock Text="• 상담원: 오후 2시 이전 주문은 당일 출고됩니다." FontSize="11.5" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,2"/>
+                                                    <TextBlock Text="• 고객: 송장번호도 알려주세요!" FontSize="11.5" Foreground="#334155" Margin="0,2"/>
                                                 </StackPanel>
                                             </Border>
 
-                                            <!-- 마우스 포인터 위치 선택 시 표시되는 가상 마우스 커서 앵커 -->
+                                            <!-- 마우스 포인터 기준 선택 시 강조되는 마우스 커서 아이콘 -->
                                             <Border x:Name="PreviewMouseIndicator"
-                                                    Background="#1E293B"
-                                                    CornerRadius="4"
-                                                    Padding="6,2"
-                                                    HorizontalAlignment="Right"
+                                                    Background="#DC2626"
+                                                    BorderBrush="#FFFFFF"
+                                                    BorderThickness="1.5"
+                                                    CornerRadius="12"
+                                                    Padding="8,3"
+                                                    HorizontalAlignment="Left"
                                                     VerticalAlignment="Top"
-                                                    Margin="0,12,18,0"
+                                                    Margin="95,10,0,0"
                                                     Visibility="Collapsed">
-                                                <TextBlock Text="🖱️ 마우스 포인터 위치" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                                <TextBlock Text="🖱️ 마우스 포인터 위치" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF"/>
                                             </Border>
 
+                                            <!-- 추천 알약 프리뷰 -->
                                             <Border x:Name="PreviewPillBorder"
                                                     Background="{DynamicResource ThemePillBg}"
                                                     BorderBrush="{DynamicResource ThemeAccentBorder}"
                                                     BorderThickness="1.5"
                                                     CornerRadius="8"
-                                                    Padding="12,8"
+                                                    Padding="10,7"
                                                     HorizontalAlignment="Left"
                                                     VerticalAlignment="Top"
-                                                    Margin="12,26,12,0">
+                                                    Margin="8,24,8,0">
                                                 <StackPanel>
-                                                    <Border Background="#E2E8F0" CornerRadius="4" Padding="6,3" Margin="0,0,0,6">
-                                                        <StackPanel>
-                                                            <Grid>
-                                                                <Grid.ColumnDefinitions>
-                                                                    <ColumnDefinition Width="*"/>
-                                                                    <ColumnDefinition Width="Auto"/>
-                                                                </Grid.ColumnDefinitions>
-                                                                <TextBlock Text="인식됨: &quot;배송&quot;  (⏱ 12s)" FontSize="10.5" FontWeight="Bold" Foreground="#1E293B" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                                                <TextBlock Grid.Column="1" Text="✕" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" ToolTip="우측 상단 ✕ 버튼으로 언제든 닫기 가능"/>
-                                                            </Grid>
-                                                            <TextBlock Text="명령키 [ \ ] 누른 뒤  ➔  1번 [Tab]  ·  번호 선택 [1~9]" FontSize="9.5" FontWeight="SemiBold" Foreground="#0369A1" Margin="0,2,0,0"/>
-                                                        </StackPanel>
+                                                    <Border Background="#E2E8F0" CornerRadius="4" Padding="6,2" Margin="0,0,0,5">
+                                                        <TextBlock Text="인식: &quot;배송&quot;  ➔  [\ + Tab] 완성" FontSize="10" FontWeight="Bold" Foreground="#1E293B"/>
                                                     </Border>
                                                     <WrapPanel x:Name="PreviewPillItemsPanel" Orientation="Horizontal"/>
                                                 </StackPanel>
                                             </Border>
 
-                                            <!-- 우측 하단: ChatGENIE 임시메모 강조 테마 실시간 프리뷰 -->
+                                            <!-- 우측 상단/하단: 임시메모 강조 테마 카드 -->
                                             <Border x:Name="PreviewStickyMemoBorder"
-                                                    Width="168"
+                                                    Width="148"
                                                     Background="#EBF4FF"
                                                     BorderBrush="#3B82F6"
                                                     BorderThickness="1.5"
                                                     CornerRadius="7"
                                                     HorizontalAlignment="Right"
-                                                    VerticalAlignment="Bottom"
-                                                    Margin="0,0,8,6">
+                                                    VerticalAlignment="Top"
+                                                    Margin="0,6,6,0">
                                                 <StackPanel>
-                                                    <Border x:Name="PreviewStickyHeaderBorder" Background="#D2E5FF" BorderBrush="#3B82F6" BorderThickness="0,0,0,1" CornerRadius="6,6,0,0" Padding="7,4">
-                                                        <TextBlock x:Name="PreviewStickyHeaderText" Text="ChatGENIE (2) · 강조 테마" FontSize="10" FontWeight="Bold" Foreground="#1E3A8A"/>
+                                                    <Border x:Name="PreviewStickyHeaderBorder" Background="#D2E5FF" BorderBrush="#3B82F6" BorderThickness="0,0,0,1" CornerRadius="6,6,0,0" Padding="6,3">
+                                                        <TextBlock x:Name="PreviewStickyHeaderText" Text="임시메모 테마" FontSize="9.5" FontWeight="Bold" Foreground="#1E3A8A"/>
                                                     </Border>
-                                                    <StackPanel Margin="6,5">
-                                                        <Border Background="#FFFFFF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="4" Padding="5,3" Margin="0,0,0,3">
-                                                            <TextBlock Text="📦 송장  690130-1802" FontSize="9.5" Foreground="#1E293B"/>
-                                                        </Border>
-                                                        <Border Background="#FFFFFF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="4" Padding="5,3">
-                                                            <TextBlock Text="📅 날짜  11월 28일 오후" FontSize="9.5" Foreground="#1E293B"/>
+                                                    <StackPanel Margin="5,4">
+                                                        <Border Background="#FFFFFF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="4" Padding="4,2">
+                                                            <TextBlock Text="📦 송장 690130-1802" FontSize="9" Foreground="#1E293B"/>
                                                         </Border>
                                                     </StackPanel>
                                                 </StackPanel>
                                             </Border>
                                         </Grid>
 
-                                        <!-- 하단: 중앙 하단 마스터 도킹 바 프리뷰 -->
+                                        <!-- 3. 하단 도킹 바 프리뷰 -->
                                         <Border x:Name="PreviewDockBorder" Grid.Row="2"
                                                 Background="{DynamicResource ThemeHudBg}"
                                                 BorderBrush="{DynamicResource ThemeHudBorder}"
                                                 BorderThickness="1"
-                                                CornerRadius="8"
-                                                Padding="10,6"
+                                                CornerRadius="6"
+                                                Padding="10,5"
                                                 HorizontalAlignment="Center">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Ellipse Width="8" Height="8" Fill="#16A34A" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                <TextBlock Text="ON" FontSize="11" FontWeight="Bold" Margin="0,0,8,0"/>
-                                                <TextBlock Text="▲ 1/3 ▼  |  CS상담  ·  검색  ·  기호  ·  로그  ·  설정" FontSize="11" Foreground="{DynamicResource ThemeText}"/>
+                                                <Ellipse Width="7" Height="7" Fill="#16A34A" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                <TextBlock Text="ON  |  시트  ·  검색  ·  기호  ·  임시메모  ·  Xenie" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeText}"/>
                                             </StackPanel>
                                         </Border>
                                     </Grid>
                                 </Border>
 
-                                <TextBlock x:Name="PreviewSummaryText" Text="" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSubText}" Margin="0,12,0,0" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="PreviewSummaryText" Text="" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeSubText}" Margin="0,10,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
                     </Grid>
