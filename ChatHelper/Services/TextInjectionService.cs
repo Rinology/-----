@@ -219,9 +219,11 @@ public static class TextInjectionService
                 Thread.Sleep(55);
             }
 
-            // Alt+T / Alt+R 직후 Alt 키 눌림 상태 해제
+            // Alt+N / Alt+T 직후 Alt 키 눌림 상태 해제 (Windows 11 메모장 리본 메뉴바 F/E/V 팁이 뜨지 않도록 VK_NONAME(0xFC) 더미 키를 함께 전송)
             var releaseAlt = new[]
             {
+                CreateKeyInput(0xFC, keyUp: false, extended: false),
+                CreateKeyInput(0xFC, keyUp: true, extended: false),
                 CreateKeyInput(Win32Api.VK_LMENU, keyUp: true, extended: false),
                 CreateKeyInput(Win32Api.VK_MENU, keyUp: true, extended: false)
             };

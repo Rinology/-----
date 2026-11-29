@@ -266,15 +266,7 @@ public partial class MainWindow : Window
 
         _hookService.MemoHudHotkeyTriggered += (targetHwnd) =>
         {
-            Dispatcher.BeginInvoke(() =>
-            {
-                if (!_configManager.Config.EnableConsultationMemo)
-                {
-                    ShowNoticeBadge("ℹ️ 메모 기능이 꺼져 있습니다 (메모 ON 후 사용)", "#64748B");
-                    return;
-                }
-                _stickyMemoWindow.ToggleWindow(targetHwnd);
-            });
+            _ = HandleMemoHotkeyOrSelectionAsync(targetHwnd);
         };
 
         _hookService.TemplateContentResolver = ResolveTemplatePlaceholdersSync;
@@ -291,7 +283,7 @@ public partial class MainWindow : Window
 
         _hookService.MemoAddRequested += (candidate, token, targetHwnd, bsCount) =>
         {
-            _ = HandleSelectionMemoAddAsync(targetHwnd, bsCount);
+            _ = HandleTypedWordOrSelectionMemoAddAsync(candidate, token, targetHwnd, bsCount);
         };
 
         _hookService.MemoClearRequested += (targetHwnd) =>
@@ -613,7 +605,44 @@ public partial class MainWindow : Window
         OpenConsultationMemo();
     }
 
-    private async Task HandleSelectionMemoAddAsync(IntPtr targetHwnd, int bsCount)
+    private async Task HandleMemoHotkeyOrSelectionAsync(IntPtr targetHwnd)
+    {
+        if (!_configManager.Config.EnableConsultationMemo)
+        {
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                ShowNoticeBadge("ℹ️ 메모 기능이 꺼져 있습니다 (메모 ON 후 사용)", "#64748B");
+            });
+            return;
+        }
+
+        IntPtr dst = Win32Api.IsValidTargetWindow(targetHwnd) ? targetHwnd : _hookService.LastTargetHwnd;
+        bool isStickyVisible = await Dispatcher.InvokeAsync(() => _stickyMemoWindow.IsVisible);
+
+        // 임시메모가 열려 있거나 외부 창에 포커스가 있을 때 텍스트를 드래그한 상태에서 Alt+N을 누르면 즉시 임시메모에 담음
+        if (Win32Api.IsValidTargetWindow(dst))
+        {
+            string selected = await Task.Run(() => TextInjectionService.CaptureSelectedText(dst));
+            if (!string.IsNullOrWhiteSpace(selected))
+            {
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    _stickyMemoWindow.AddMemo(selected, dst);
+                    AddStatusLog($"📌 Alt+N 드래그 텍스트 임시메모 추가 ({_stickyMemoWindow.MemoCount}개)");
+                    ShowNoticeBadge($"📌 드래그 메모 담기 ({_stickyMemoWindow.MemoCount}개)", "#D97706");
+                });
+                return;
+            }
+        }
+
+        // 드래그 선택된 텍스트가 없으면 기존처럼 임시메모 창 열기/닫기 토글
+        await Dispatcher.InvokeAsync(() =>
+        {
+            _stickyMemoWindow.ToggleWindow(dst);
+        });
+    }
+
+    private async Task HandleTypedWordOrSelectionMemoAddAsync(TemplateItem? candidate, string typedToken, IntPtr targetHwnd, int bsCount)
     {
         if (!_configManager.Config.EnableConsultationMemo)
         {
@@ -624,10 +653,32 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Alt+M: 드래그 선택 영역을 그대로 Ctrl+C 캡처 (채팅창 텍스트를 지우지 않음)
-        // \+M: 만약 입력창이 아닌 곳에서 드래그 후 눌렀다면 캡처하고, 입력창에 '\'가 찍혔다면 1글자 제거
-        string selected = await Task.Run(() => TextInjectionService.CaptureSelectedText(targetHwnd));
-        if (string.IsNullOrWhiteSpace(selected) && bsCount > 0)
+        string cleanToken = (typedToken ?? string.Empty).Trim();
+
+        // 1) \+M 단어 담기: 방금 타이핑한 단어(cleanToken)가 있으면 입력창에서 단어+\ 를 지우고 임시메모에 바로 추가
+        if (!string.IsNullOrWhiteSpace(cleanToken))
+        {
+            if (bsCount > 0)
+            {
+                await Task.Run(() =>
+                {
+                    if (Win32Api.IsValidTargetWindow(targetHwnd))
+                        Win32Api.ForceForegroundWindow(targetHwnd);
+                    TextInjectionService.SendBackspaces(bsCount);
+                });
+            }
+
+            await Dispatcher.InvokeAsync(() =>
+            {
+                _stickyMemoWindow.AddMemo(cleanToken, targetHwnd);
+                AddStatusLog($"📌 '\\+M' 단어 임시메모 추가: \"{cleanToken}\" ({_stickyMemoWindow.MemoCount}개)");
+                ShowNoticeBadge($"📌 단어 메모 담기: {cleanToken}", "#D97706");
+            });
+            return;
+        }
+
+        // 2) 방금 친 단어가 없을 때 \+M을 누른 경우: 앞의 '\' 1글자를 지우고 드래그 선택 영역이 있으면 담아줌
+        if (bsCount > 0)
         {
             await Task.Run(() =>
             {
@@ -637,18 +688,19 @@ public partial class MainWindow : Window
             });
         }
 
+        string selected = await Task.Run(() => TextInjectionService.CaptureSelectedText(targetHwnd));
         await Dispatcher.InvokeAsync(() =>
         {
             if (string.IsNullOrWhiteSpace(selected))
             {
-                AddStatusLog("⚠️ 임시메모에 담을 단어나 문장을 먼저 마우스로 드래그(선택)한 뒤 Alt+M을 눌러주세요.");
-                ShowNoticeBadge("⚠️ 담을 텍스트를 드래그 선택 후 Alt+M", "#B45309");
+                AddStatusLog("⚠️ 담을 단어를 입력한 뒤 \\+M을 누르거나, 텍스트를 드래그한 뒤 Alt+N을 눌러주세요.");
+                ShowNoticeBadge("⚠️ 단어 입력 후 \\+M 또는 드래그 후 Alt+N", "#B45309");
                 return;
             }
 
             _stickyMemoWindow.AddMemo(selected, targetHwnd);
-            AddStatusLog($"📌 드래그 선택 텍스트 임시메모 추가 ({_stickyMemoWindow.MemoCount}개)");
-            ShowNoticeBadge($"📌 선택 텍스트 메모 담기 ({_stickyMemoWindow.MemoCount}개)", "#D97706");
+            AddStatusLog($"📌 선택 텍스트 임시메모 추가 ({_stickyMemoWindow.MemoCount}개)");
+            ShowNoticeBadge($"📌 메모 담기 ({_stickyMemoWindow.MemoCount}개)", "#D97706");
         });
     }
 
@@ -1365,14 +1417,7 @@ public partial class MainWindow : Window
             }
             else if (id == HOTKEY_MEMO_ID)
             {
-                if (_configManager.Config.EnableConsultationMemo)
-                {
-                    _stickyMemoWindow.ToggleWindow(_hookService.LastTargetHwnd);
-                }
-                else
-                {
-                    ShowNoticeBadge("ℹ️ 메모 기능이 꺼져 있습니다 (메모 ON 후 사용)", "#64748B");
-                }
+                _ = HandleMemoHotkeyOrSelectionAsync(_hookService.LastTargetHwnd);
                 handled = true;
             }
         }

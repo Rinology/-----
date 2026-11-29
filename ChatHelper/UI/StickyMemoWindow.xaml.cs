@@ -297,7 +297,7 @@ public partial class StickyMemoWindow : Window
         {
             MemoCardsPanel.Children.Add(new TextBlock
             {
-                Text = "메모 없음\n\n직접추가(Enter) · 클립보드(\\+V)\n단어담기(\\+M) · 비우기(\\+C)",
+                Text = "메모 없음\n\n드래그 선택 담기(Alt+N) · 단어담기(\\+M)\n직접추가(Enter) · 클립보드/OCR(\\+V) · 비우기(\\+C)",
                 Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#854D0E")),
                 FontSize = 11.5,
                 TextWrapping = TextWrapping.Wrap,

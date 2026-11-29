@@ -133,9 +133,9 @@
             <!-- 4. 하단 2줄 단축키 안내 바 -->
             <Border x:Name="FooterBorder" Grid.Row="4" Background="#FEF9E7" BorderBrush="#F3E5AB" BorderThickness="0,1,0,0" CornerRadius="0,0,9,9" Padding="10,7">
                 <StackPanel Orientation="Vertical">
-                    <TextBlock x:Name="TxtFooterLine1" Text="열기/닫기(Alt+N)  ·  드래그 선택 담기(Alt+M)"
+                    <TextBlock x:Name="TxtFooterLine1" Text="메모창 열기/닫기 · 드래그 선택 담기(Alt+N)"
                                FontSize="10.5" FontWeight="SemiBold" Foreground="#854D0E" FontFamily="pack://application:,,,/ChatGENIE;component/Assets/Fonts/#Paperlogy"/>
-                    <TextBlock x:Name="TxtFooterLine2" Text="클립보드/OCR(\+V)  ·  비우기(\+C)"
+                    <TextBlock x:Name="TxtFooterLine2" Text="타이핑 단어담기(\+M)  ·  클립보드/OCR(\+V)  ·  비우기(\+C)"
                                FontSize="10.5" FontWeight="SemiBold" Foreground="#854D0E" Margin="0,3,0,0" FontFamily="pack://application:,,,/ChatGENIE;component/Assets/Fonts/#Paperlogy"/>
                 </StackPanel>
             </Border>

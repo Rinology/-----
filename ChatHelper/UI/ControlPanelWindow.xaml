@@ -105,28 +105,28 @@
                                 Background="{DynamicResource ThemePanelBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                             <TabControl x:Name="TabSheetManager" Background="Transparent" BorderThickness="0">
                                 <!-- 서브 탭 1: 공용 시트 구독 & 관리자 추가 요청 (웹훅 알림) -->
-                                <TabItem Header="📌 공용 시트 구독 &amp; 관리자 요청" Padding="12,5">
+                                <TabItem Header="📌 공용 시트 구독" Padding="12,5">
                                     <Border Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,6,0,0">
                                         <StackPanel>
                                             <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
-                                                <TextBlock Text="💡 처음 사용 시 관리자가 지정한 사내 공용 시트를 [구독 요청]하거나 본인이 사용할 시트를 추가해야 동작합니다. 요청 시 관리자에게 즉시 웹훅 알림이 전송되며, 관리자 승인 후 바로 사용할 수 있습니다."
+                                                <TextBlock Text="💡 사용할 사내 공용 시트를 선택해 [구독 요청]을 보내세요. 관리자 승인 후 바로 활성화됩니다."
                                                            FontSize="11.5" FontWeight="SemiBold" Foreground="#1E3A8A" TextWrapping="Wrap"/>
                                             </Border>
 
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="1.25*"/>
+                                                    <ColumnDefinition Width="1.2*"/>
                                                     <ColumnDefinition Width="12"/>
-                                                    <ColumnDefinition Width="0.95*"/>
+                                                    <ColumnDefinition Width="1*"/>
                                                 </Grid.ColumnDefinitions>
 
                                                 <!-- 좌측: 관리자가 지정한 공용 스프레드시트 카탈로그 (구독 신청) -->
                                                 <StackPanel Grid.Column="0">
                                                     <Grid Margin="0,0,0,4">
-                                                        <TextBlock Text="📚 사내 공용 스프레드시트 목록 (선택 후 구독 요청)" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource ThemeText}" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="📚 사내 공용 시트 목록" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource ThemeText}" VerticalAlignment="Center"/>
                                                         <Button Content="🔄 상태 확인" Style="{DynamicResource ThemeButtonStyle}" Height="24" Padding="8,0" FontSize="11" HorizontalAlignment="Right" Click="BtnRefreshCatalog_Click"/>
                                                     </Grid>
-                                                    <ListBox x:Name="LstCatalogSheets" Height="116" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" FontSize="12"
+                                                    <ListBox x:Name="LstCatalogSheets" Height="155" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" FontSize="12"
                                                              SelectionChanged="LstCatalogSheets_SelectionChanged">
                                                         <ListBox.ItemTemplate>
                                                             <DataTemplate>
@@ -147,12 +147,12 @@
 
                                                 <!-- 우측: 요청 메모 & 관리자에게 웹훅 메시지 보내기 버튼 -->
                                                 <StackPanel Grid.Column="2">
-                                                    <TextBlock Text="📨 선택한 시트 구독 / 신규 시트 추가 웹훅 요청" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource ThemeText}" Margin="0,0,0,6"/>
+                                                    <TextBlock Text="📨 시트 구독 / 신규 추가 요청" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource ThemeText}" Margin="0,0,0,6"/>
 
-                                                    <TextBlock Text="① 시트 이름 (좌측 공용 시트 클릭 시 자동 입력, 또는 새로 신청할 시트명)" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,2"/>
+                                                    <TextBlock Text="① 시트 이름" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,2"/>
                                                     <Grid Margin="0,0,0,5">
                                                         <TextBox x:Name="TxtReqSheetName" Height="27" Padding="6,3"/>
-                                                        <TextBlock Text="예: 물류 / CS상담 / 내 부서 시트" FontSize="11" Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                                        <TextBlock Text="좌측 시트 클릭 또는 새 시트명 입력" FontSize="11" Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
                                                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -166,10 +166,10 @@
                                                         </TextBlock>
                                                     </Grid>
 
-                                                    <TextBlock Text="② 구글 시트 주소 (기존 공용 시트 구독 시 비워두세요 / 새 시트 신청 시에만 입력)" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,2"/>
+                                                    <TextBlock Text="② 구글 시트 주소 (새 시트 신청 시에만 입력)" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,2"/>
                                                     <Grid Margin="0,0,0,5">
                                                         <TextBox x:Name="TxtReqSheetUrl" Height="27" Padding="6,3"/>
-                                                        <TextBlock Text="예: https://docs.google.com/spreadsheets/d/... (새 시트 신청 시 입력)" FontSize="11" Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                                        <TextBlock Text="기존 공용 시트 구독 시 비워두세요" FontSize="11" Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
                                                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -183,10 +183,10 @@
                                                         </TextBlock>
                                                     </Grid>
 
-                                                    <TextBlock Text="③ 관리자에게 보낼 요청 메모 (소속/이름 등)" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,2"/>
-                                                    <Grid Margin="0,0,0,6">
+                                                    <TextBlock Text="③ 요청 메모 (소속/이름)" FontSize="11" FontWeight="SemiBold" Foreground="#334155" Margin="0,0,0,2"/>
+                                                    <Grid Margin="0,0,0,8">
                                                         <TextBox x:Name="TxtReqMemo" Height="27" Padding="6,3"/>
-                                                        <TextBlock Text="예: CS팀 홍길동입니다. 시트 구독 승인 부탁드립니다!" FontSize="11" Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                                        <TextBlock Text="예: CS팀 홍길동 승인 요청" FontSize="11" Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
                                                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -201,10 +201,10 @@
                                                     </Grid>
 
                                                     <WrapPanel>
-                                                        <Button x:Name="BtnSubscribeCatalog" Content="📌 선택 공용시트 구독 요청 (+웹훅)" Style="{DynamicResource ThemeButtonStyle}"
+                                                        <Button x:Name="BtnSubscribeCatalog" Content="📌 공용시트 구독 요청" Style="{DynamicResource ThemeButtonStyle}"
                                                                 Background="{DynamicResource ThemeAccent}" BorderBrush="{DynamicResource ThemeAccentBorder}" Foreground="{DynamicResource ThemeAccentText}"
                                                                 Height="30" Padding="10,0" Margin="0,0,6,4" Click="BtnSubscribeCatalog_Click"/>
-                                                        <Button x:Name="BtnSendAdminWebhook" Content="📣 관리자에게 추가요청 웹훅 보내기" Style="{DynamicResource ThemeButtonStyle}"
+                                                        <Button x:Name="BtnSendAdminWebhook" Content="📣 신규 시트 추가 요청" Style="{DynamicResource ThemeButtonStyle}"
                                                                 Height="30" Padding="10,0" Margin="0,0,0,4" Click="BtnSendAdminWebhook_Click"/>
                                                     </WrapPanel>
                                                 </StackPanel>
@@ -217,18 +217,17 @@
                                 </TabItem>
 
                                 <!-- 서브 탭 2: 서버 저장 (GAS 클라우드 · 본인 시트 직접 추가) -->
-                                <TabItem Header="☁️ 내 구글 시트 직접 추가" Padding="12,5">
+                                <TabItem Header="☁️ 내 구글 시트 추가" Padding="12,5">
                                     <Border Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,6,0,0">
                                         <StackPanel>
                                             <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
                                                 <StackPanel>
-                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,2">
-                                                        <TextBlock Text="1) 공유 안내: 본인 구글 시트 우측 상단 [공유]에서 " FontSize="11.5" FontWeight="SemiBold" Foreground="#1E3A8A" VerticalAlignment="Center"/>
+                                                    <WrapPanel VerticalAlignment="Center" Margin="0,0,0,2">
+                                                        <TextBlock Text="1) 구글 시트 [공유]에서 편집자로 추가: " FontSize="11.5" FontWeight="SemiBold" Foreground="#1E3A8A" VerticalAlignment="Center"/>
                                                         <TextBox Text="taerin@qualisports.kr" IsReadOnly="True" BorderThickness="0" Background="Transparent" FontWeight="Bold" FontSize="11.5" Foreground="#1D4ED8" VerticalAlignment="Center" Padding="2,0"/>
-                                                        <TextBlock Text=" 을(를) 편집자로 추가하면 즉시 연결하거나 관리자에게 추가 요청할 수 있습니다." FontSize="11.5" FontWeight="SemiBold" Foreground="#1E3A8A" VerticalAlignment="Center"/>
                                                         <Button Content="복사" Padding="6,1" Margin="6,0,0,0" FontSize="10.5" Cursor="Hand" Click="BtnCopyGasEmail_Click"/>
-                                                    </StackPanel>
-                                                    <TextBlock Text="2) 필수 1행 헤더 컬럼:  keyword  |  contentKeyword  |  title  |  content  |  category" FontSize="11.5" FontWeight="SemiBold" Foreground="#1E40AF"/>
+                                                    </WrapPanel>
+                                                    <TextBlock Text="2) 1행 헤더: keyword | contentKeyword | title | content | category" FontSize="11.5" FontWeight="SemiBold" Foreground="#1E40AF"/>
                                                 </StackPanel>
                                             </Border>
 
@@ -238,11 +237,11 @@
                                                     <RowDefinition Height="Auto"/>
                                                 </Grid.RowDefinitions>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="160"/>
+                                                    <ColumnDefinition Width="150"/>
                                                     <ColumnDefinition Width="6"/>
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="6"/>
-                                                    <ColumnDefinition Width="115"/>
+                                                    <ColumnDefinition Width="105"/>
                                                     <ColumnDefinition Width="6"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="6"/>
@@ -251,13 +250,13 @@
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
 
-                                                <TextBlock Grid.Row="0" Grid.Column="0" Text="① 시트 표시 이름" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="2,0,0,3"/>
-                                                <TextBlock Grid.Row="0" Grid.Column="2" Text="② 구글 스프레드시트 전체 주소 (브라우저 주소창 URL 복사·붙여넣기)" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="2,0,0,3"/>
-                                                <TextBlock Grid.Row="0" Grid.Column="4" Text="③ 하단 시트 탭명" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="2,0,0,3"/>
+                                                <TextBlock Grid.Row="0" Grid.Column="0" Text="① 시트 이름" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="2,0,0,3"/>
+                                                <TextBlock Grid.Row="0" Grid.Column="2" Text="② 구글 시트 URL" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="2,0,0,3"/>
+                                                <TextBlock Grid.Row="0" Grid.Column="4" Text="③ 탭 이름" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="2,0,0,3"/>
 
                                                 <Grid Grid.Row="1" Grid.Column="0">
                                                     <TextBox x:Name="TxtGasProfileName" Height="28" Padding="6,4"/>
-                                                    <TextBlock Text="예: 내 개인 상담시트" FontSize="11" Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                                    <TextBlock Text="예: 내 상담시트" FontSize="11" Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -273,7 +272,7 @@
 
                                                 <Grid Grid.Row="1" Grid.Column="2">
                                                     <TextBox x:Name="TxtGasProfileUrl" Height="28" Padding="6,4"/>
-                                                    <TextBlock Text="https://docs.google.com/spreadsheets/d/... 주소 붙여넣기" FontSize="11" Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                                    <TextBlock Text="https://docs.google.com/spreadsheets/d/..." FontSize="11" Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -288,25 +287,25 @@
                                                 </Grid>
 
                                                 <TextBox x:Name="TxtGasProfileTab" Grid.Row="1" Grid.Column="4" Height="28" Padding="6,4" Text="채팅템플릿" ToolTip="구글 시트 하단 탭 이름 (기본값: 채팅템플릿)"/>
-                                                <Button x:Name="BtnAddGasProfile" Grid.Row="1" Grid.Column="6" Content="☁️ 내 시트 즉시 추가" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="10,0" Click="BtnAddGasProfile_Click"/>
-                                                <Button x:Name="BtnRequestCustomSheetWebhook" Grid.Row="1" Grid.Column="8" Content="📣 관리자에게 추가요청 웹훅" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="10,0" Click="BtnRequestCustomSheetWebhook_Click"/>
+                                                <Button x:Name="BtnAddGasProfile" Grid.Row="1" Grid.Column="6" Content="☁️ 시트 추가" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="10,0" Click="BtnAddGasProfile_Click"/>
+                                                <Button x:Name="BtnRequestCustomSheetWebhook" Grid.Row="1" Grid.Column="8" Content="📣 관리자 요청" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="10,0" Click="BtnRequestCustomSheetWebhook_Click"/>
                                                 <Button x:Name="BtnDeleteGasProfile" Grid.Row="1" Grid.Column="10" Content="🗑 삭제" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="10,0" Click="BtnDeleteGasProfile_Click"/>
                                             </Grid>
 
                                             <ProgressBar x:Name="PbarGasProfile" Height="5" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,4"/>
                                             <TextBlock x:Name="TxtGasProfileStatus" Text="" FontSize="11.5" Visibility="Collapsed" Margin="0,0,0,4"/>
-                                            <ListBox x:Name="LstGasUserProfiles" Height="72" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" FontSize="11.5"/>
+                                            <ListBox x:Name="LstGasUserProfiles" Height="115" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" FontSize="11.5"/>
                                         </StackPanel>
                                     </Border>
                                 </TabItem>
 
                                 <!-- 서브 탭 3: 로컬 PC 저장 (구글 시트 없이 이 PC에서만 바로 입력/사용) -->
-                                <TabItem Header="💻 로컬 PC 시트 (이 PC 전용)" Padding="12,5">
+                                <TabItem Header="💻 로컬 PC 시트" Padding="12,5">
                                     <Border Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,6,0,0">
                                         <StackPanel>
-                                            <TextBlock Text="구글 시트 연결 없이 이 PC에서만 쓰는 나만의 문구 목록입니다. 목록 이름만 추가한 뒤 Xenie(\+N)에서 단축어와 답변을 바로 추가·수정하세요." FontSize="11.5" Foreground="#334155" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                            <TextBlock Text="구글 시트 없이 이 PC에서만 쓰는 개인 목록입니다. 생성 후 Xenie(\+N)에서 문구를 추가·수정하세요." FontSize="11.5" Foreground="#334155" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
-                                            <TextBlock Text="① 이 PC에서 사용할 로컬 목록 이름" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="2,0,0,3"/>
+                                            <TextBlock Text="① 로컬 목록 이름" FontSize="11" FontWeight="Bold" Foreground="#334155" Margin="2,0,0,3"/>
                                             <Grid Margin="0,0,0,6">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
@@ -317,7 +316,7 @@
                                                 </Grid.ColumnDefinitions>
                                                 <Grid Grid.Column="0">
                                                     <TextBox x:Name="TxtLocalProfileName" Height="28" Padding="8,4"/>
-                                                    <TextBlock Text="예: 나만의 자주 쓰는 문구 목록 (이름만 입력 후 오른쪽 [추가 및 사용] 클릭)" FontSize="11" Foreground="#94A3B8" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                                    <TextBlock Text="예: 나만의 자주 쓰는 문구" FontSize="11" Foreground="#94A3B8" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -330,42 +329,40 @@
                                                         </TextBlock.Style>
                                                     </TextBlock>
                                                 </Grid>
-                                                <Button x:Name="BtnAddLocalProfile" Grid.Column="2" Content="💻 내 PC 목록 추가 및 사용" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="12,0" Click="BtnAddLocalProfile_Click"/>
+                                                <Button x:Name="BtnAddLocalProfile" Grid.Column="2" Content="💻 추가 및 사용" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="12,0" Click="BtnAddLocalProfile_Click"/>
                                                 <Button x:Name="BtnDeleteLocalProfile" Grid.Column="4" Content="🗑 선택 삭제" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="10,0" Click="BtnDeleteLocalProfile_Click"/>
                                             </Grid>
 
                                             <TextBlock x:Name="TxtLocalProfileStatus" Text="" FontSize="11.5" Visibility="Collapsed" Margin="0,0,0,4"/>
-                                            <ListBox x:Name="LstLocalUserProfiles" Height="72" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" FontSize="11.5"/>
+                                            <ListBox x:Name="LstLocalUserProfiles" Height="115" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" FontSize="11.5"/>
                                         </StackPanel>
                                     </Border>
                                 </TabItem>
 
                                 <!-- 서브 탭 4: 관리자 전용 구독/추가 승인 관리 -->
-                                <TabItem x:Name="TabAdminApproval" Header="🛡️ 관리자 승인 관리" Padding="12,5">
+                                <TabItem x:Name="TabAdminApproval" Header="🛡️ 관리자 승인" Padding="12,5">
                                     <Border Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,6,0,0">
                                         <StackPanel>
                                             <Grid Margin="0,0,0,6">
                                                 <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="6"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="6"/>
                                                     <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="6"/>
-                                                    <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="사용자들이 보낸 공용 시트 구독 및 신규 시트 추가 요청을 원클릭으로 승인/반려합니다." FontSize="11.5" FontWeight="SemiBold" Foreground="#1E3A8A" VerticalAlignment="Center"/>
-                                                <CheckBox x:Name="ChkApproveAsCatalog" Grid.Column="1" Content="신규 시트를 전체 공용 카탈로그에도 등록" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                                <Button x:Name="BtnAdminRefreshRequests" Grid.Column="3" Content="🔄 요청 목록 새로고침" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="10,0" Click="BtnAdminRefreshRequests_Click"/>
-                                                <Button x:Name="BtnAdminApproveRequest" Grid.Column="5" Content="✅ 선택 요청 승인" Style="{DynamicResource ThemeButtonStyle}"
+                                                <CheckBox x:Name="ChkApproveAsCatalog" Grid.Column="0" Content="승인 시 전체 공용 시트 목록에도 등록" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <Button x:Name="BtnAdminRefreshRequests" Grid.Column="2" Content="🔄 새로고침" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="10,0" Click="BtnAdminRefreshRequests_Click"/>
+                                                <Button x:Name="BtnAdminApproveRequest" Grid.Column="4" Content="✅ 선택 승인" Style="{DynamicResource ThemeButtonStyle}"
                                                         Background="{DynamicResource ThemeAccent}" BorderBrush="{DynamicResource ThemeAccentBorder}" Foreground="{DynamicResource ThemeAccentText}"
                                                         Height="28" Padding="12,0" Click="BtnAdminApproveRequest_Click"/>
-                                                <Button x:Name="BtnAdminRejectRequest" Grid.Column="7" Content="🚫 반려" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="10,0" Click="BtnAdminRejectRequest_Click"/>
+                                                <Button x:Name="BtnAdminRejectRequest" Grid.Column="6" Content="🚫 반려" Style="{DynamicResource ThemeButtonStyle}" Height="28" Padding="10,0" Click="BtnAdminRejectRequest_Click"/>
                                             </Grid>
 
                                             <TextBlock x:Name="TxtAdminApprovalStatus" Text="" FontSize="11.5" FontWeight="SemiBold" Visibility="Collapsed" Margin="0,0,0,4"/>
-                                            <ListBox x:Name="LstAdminPendingRequests" Height="110" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" FontSize="12" DisplayMemberPath="DisplaySummary"/>
+                                            <ListBox x:Name="LstAdminPendingRequests" Height="145" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" FontSize="12" DisplayMemberPath="DisplaySummary"/>
                                         </StackPanel>
                                     </Border>
                                 </TabItem>
@@ -373,17 +370,8 @@
                         </Border>
 
                         <!-- 3행: 템플릿(문구) 추가/수정은 Xenie(\+N)로 통합되었다는 안내 배너 -->
-                        <Border Grid.Row="2" Background="#EFF6FF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="8" Padding="14,10">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Text="🧩 템플릿(단축어 · 답변 문구) 추가 및 수정은 Xenie (\+N)에 통합되었습니다" FontWeight="Bold" FontSize="12.5" Foreground="#1E3A8A" Margin="0,0,0,2"/>
-                                    <TextBlock Text="상담 중 Xenie(\+N)를 열어 후보 카드 우측의 [✏️ 수정] 또는 상단 [➕ 새 템플릿] 버튼으로 문구를 바로 추가·편집·삭제할 수 있습니다." FontSize="11.5" Foreground="#1E40AF" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </Grid>
+                        <Border Grid.Row="2" Background="#EFF6FF" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                            <TextBlock Text="🧩 템플릿(단축어 · 문구) 추가 및 수정은 Xenie (\+N) 안의 [➕ 새 템플릿] · [✏️ 수정] 버튼에서 바로 관리할 수 있습니다." FontWeight="Bold" FontSize="12" Foreground="#1E3A8A" TextWrapping="Wrap"/>
                         </Border>
                     </Grid>
                 </TabItem>
@@ -395,14 +383,14 @@
                             <!-- 카드 1: 수동 팝업 단축키 -->
                             <Border Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,14">
                                 <StackPanel>
-                                    <TextBlock Text="수동 검색 · 메모 열기 전역 단축키" FontWeight="Bold" FontSize="15" Margin="0,0,0,10"/>
+                                    <TextBlock Text="빠른 검색 · 임시메모 단축키" FontWeight="Bold" FontSize="15" Margin="0,0,0,10"/>
                                     <Grid Margin="0,0,0,8">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="150"/>
                                             <ColumnDefinition Width="160"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="템플릿 검색 (기본 Alt+S):" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                        <TextBlock Text="빠른 검색 (기본 Alt+S):" VerticalAlignment="Center" FontWeight="SemiBold"/>
                                         <TextBox x:Name="TxtGlobalHotkey" Grid.Column="1" Style="{DynamicResource ThemeTextBoxStyle}" Height="34" FontSize="14" TextChanged="TxtGlobalHotkey_TextChanged"/>
                                         <TextBlock x:Name="LblHotkeyWarning" Grid.Column="2" Text="" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap"/>
                                     </Grid>
@@ -412,18 +400,18 @@
                                             <ColumnDefinition Width="160"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="메모 HUD 열기 (기본 Alt+N):" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                        <TextBlock Text="임시메모 (기본 Alt+N):" VerticalAlignment="Center" FontWeight="SemiBold"/>
                                         <TextBox x:Name="TxtMemoHotkey" Grid.Column="1" Style="{DynamicResource ThemeTextBoxStyle}" Height="34" FontSize="14" TextChanged="TxtMemoHotkey_TextChanged"/>
                                         <TextBlock x:Name="LblMemoHotkeyWarning" Grid.Column="2" Text="" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap"/>
                                     </Grid>
-                                    <TextBlock Text="• 메모가 비어 있어도 메모 열기 단축키(Alt+N) 또는 마스터창 [메모열기] 버튼으로 언제든 메모 HUD를 열 수 있습니다." Foreground="{DynamicResource ThemeSubText}" FontSize="12"/>
+                                    <TextBlock Text="• Alt+N: 텍스트를 드래그한 상태에서 누르면 임시메모에 바로 담기고, 선택 없이 누르면 메모창을 열고 닫습니다." Foreground="{DynamicResource ThemeSubText}" FontSize="12" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </Border>
 
                             <!-- 카드 2: 자동완성 완성 키 모드 (Shift + Space 기본 권장) -->
                             <Border Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,14">
                                 <StackPanel>
-                                    <TextBlock Text="자동완성 추천 알약 완성 트리거" FontWeight="Bold" FontSize="15" Margin="0,0,0,10"/>
+                                    <TextBlock Text="자동완성 치환 키" FontWeight="Bold" FontSize="15" Margin="0,0,0,10"/>
 
                                     <Grid Margin="0,0,0,12">
                                         <Grid.ColumnDefinitions>
@@ -436,14 +424,14 @@
                                         <TextBlock Grid.Column="2" Text="(한국어 키보드 원화 기호 ₩ 포함)" Foreground="{DynamicResource ThemeSubText}" FontSize="12" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                     </Grid>
 
-                                    <TextBlock Text="완성 트리거 키 조합 선택:" FontWeight="SemiBold" Margin="0,4,0,8"/>
+                                    <TextBlock Text="완성 키 조합:" FontWeight="SemiBold" Margin="0,4,0,8"/>
 
                                     <RadioButton x:Name="RadioSlashTab" Margin="8,6" IsChecked="True" Checked="CompleteKeyMode_Changed">
                                         <StackPanel Orientation="Horizontal">
                                             <Border Background="{DynamicResource ThemeAccent}" BorderBrush="{DynamicResource ThemeAccentBorder}" BorderThickness="1" CornerRadius="4" Padding="8,3" Margin="0,0,10,0">
                                                 <TextBlock Text="[ ₩ / \ ] + [ Tab ]" Foreground="{DynamicResource ThemeAccentText}" FontWeight="Bold"/>
                                             </Border>
-                                            <TextBlock Text="추천 알약이 떴을 때 \와 Tab을 누르면 완성 (기본 권장 · 멀티 알약 \+숫자 지원)" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                            <TextBlock Text="\ + Tab으로 완성 (권장 · 멀티 알약 \+숫자 선택 지원)" VerticalAlignment="Center" FontWeight="SemiBold"/>
                                         </StackPanel>
                                     </RadioButton>
 
@@ -452,7 +440,7 @@
                                             <Border Background="{DynamicResource ThemeAccent}" BorderBrush="{DynamicResource ThemeAccentBorder}" BorderThickness="1" CornerRadius="4" Padding="8,3" Margin="0,0,10,0">
                                                 <TextBlock Text="[ Shift + Space ]" Foreground="{DynamicResource ThemeAccentText}" FontWeight="Bold"/>
                                             </Border>
-                                            <TextBlock Text="추천 알약이 떴을 때 Shift+Space로 완성 (단일 추천 알약 전용)" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Shift + Space로 완성 (단일 알약 전용)" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
 
@@ -462,21 +450,21 @@
                                                 <Border Background="{DynamicResource ThemeAccent}" BorderBrush="{DynamicResource ThemeAccentBorder}" BorderThickness="1" CornerRadius="4" Padding="8,3" Margin="0,0,10,0">
                                                     <TextBlock Text="[ ₩ / \ ] 단독 즉시 실행" Foreground="{DynamicResource ThemeAccentText}" FontWeight="Bold"/>
                                                 </Border>
-                                                <TextBlock Text="\ 키를 누르자마자 1번 추천 답변으로 즉시 치환 완성" VerticalAlignment="Center"/>
+                                                <TextBlock Text="\ 키 입력 즉시 1번 추천 답변으로 치환" VerticalAlignment="Center"/>
                                             </StackPanel>
-                                            <TextBlock x:Name="TxtSlashOnlyNotice" Text="※ '\' 단독 즉시 실행 모드에서는 1번 항목이 즉시 치환되므로 추천 알약 형태가 [단일 알약 툴팁]으로 자동 고정됩니다." Foreground="#B45309" FontWeight="SemiBold" FontSize="12" Margin="30,4,0,0" Visibility="Collapsed"/>
+                                            <TextBlock x:Name="TxtSlashOnlyNotice" Text="※ '\' 단독 실행 모드에서는 추천 알약이 [단일 알약]으로 자동 고정됩니다." Foreground="#B45309" FontWeight="SemiBold" FontSize="12" Margin="30,4,0,0" Visibility="Collapsed"/>
                                         </StackPanel>
                                     </RadioButton>
                                 </StackPanel>
                             </Border>
 
-                            <!-- 카드 3: 편의 보조 기능 (기존 디자인 탭에서 이동) -->
+                            <!-- 카드 3: 편의 보조 기능 -->
                             <Border Background="{DynamicResource ThemeSurfaceBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="8" Padding="16">
                                 <StackPanel>
-                                    <TextBlock Text="실시간 계산 및 드래그 Google 번역 기능" FontWeight="Bold" FontSize="15" Margin="0,0,0,10"/>
-                                    <CheckBox x:Name="ChkEnableMathCalc" Content="🧮 사칙연산 자동 계산 기능 사용 (예: 5 * 10 = 입력 시 50 즉시 추천)" Margin="8,4,0,8" IsChecked="True" FontWeight="SemiBold"/>
-                                    <CheckBox x:Name="ChkEnableConsultationMemo" Content="🧩 Xenie &amp; 챗헬프 임시메모 기능 사용 (Alt+N 임시메모 · 드래그 후 Alt+M 선택담기 · \+V 클립보드 · \+N Xenie)" Margin="8,0,0,8" IsChecked="True" FontWeight="SemiBold"/>
-                                    <CheckBox x:Name="ChkEnableTranslation" Content="🌐 드래그 선택 Google 번역 사용 (문장 드래그 후 Alt+T 입력 시 원문 ↔ 번역 비교 카드 표시)" Margin="8,4,0,6" IsChecked="False" FontWeight="SemiBold"/>
+                                    <TextBlock Text="보조 기능 (계산 · 메모/Xenie · 번역)" FontWeight="Bold" FontSize="15" Margin="0,0,0,10"/>
+                                    <CheckBox x:Name="ChkEnableMathCalc" Content="🧮 사칙연산 자동 계산 (예: 5 * 10 = 입력 시 50 추천)" Margin="8,4,0,8" IsChecked="True" FontWeight="SemiBold"/>
+                                    <CheckBox x:Name="ChkEnableConsultationMemo" Content="🧩 임시메모 &amp; Xenie 사용 (Alt+N 메모 열기/드래그 담기 · \+M 단어 담기 · \+V 클립보드/OCR · \+N Xenie)" Margin="8,0,0,8" IsChecked="True" FontWeight="SemiBold"/>
+                                    <CheckBox x:Name="ChkEnableTranslation" Content="🌐 드래그 선택 Google 번역 (드래그 후 Alt+T)" Margin="8,4,0,6" IsChecked="False" FontWeight="SemiBold"/>
                                     <StackPanel Orientation="Horizontal" Margin="28,0,0,4" VerticalAlignment="Center">
                                         <TextBlock Text="번역 방향:" VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource ThemeSubText}" Margin="0,0,8,0"/>
                                         <ComboBox x:Name="CmbTranslationDirection" Width="220" Height="28" FontSize="12.5" VerticalContentAlignment="Center">

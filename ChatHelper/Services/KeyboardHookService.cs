@@ -258,7 +258,7 @@ public class KeyboardHookService : IDisposable
                 return (IntPtr)1;
             }
 
-            // 상담 메모 HUD 열기 전역 단축키 감지 (기본: Alt+N, 제어판에서 변경 가능, 메모 ON 상태일 때만 동작)
+            // 상담 메모 HUD 열기 / 드래그 담기 전역 단축키 감지 (기본: Alt+N, 제어판에서 변경 가능, 메모 ON 상태일 때만 동작)
             var memoHotkey = GetConfiguredMemoHotkey();
             bool mNeedAlt = (memoHotkey.ModFlags & HotkeyParser.MOD_ALT) != 0;
             bool mNeedCtrl = (memoHotkey.ModFlags & HotkeyParser.MOD_CONTROL) != 0;
@@ -281,23 +281,8 @@ public class KeyboardHookService : IDisposable
                     Win32Api.keybd_event(0xFC, 0, Win32Api.KEYEVENTF_KEYUP, UIntPtr.Zero);
                 }
                 IntPtr fgHwnd = Win32Api.GetForegroundWindow();
-                AppLogger.Info("KeyboardHook", $"메모 열기 {memoHotkey.Label} 훅 감지 (vk=0x{vkCode:X}, fg=0x{fgHwnd.ToInt64():X})");
+                AppLogger.Info("KeyboardHook", $"메모 단축키 {memoHotkey.Label} 훅 감지 (vk=0x{vkCode:X}, fg=0x{fgHwnd.ToInt64():X})");
                 MemoHudHotkeyTriggered?.Invoke(fgHwnd);
-                return (IntPtr)1;
-            }
-
-            // Alt + M 드래그 선택 텍스트 임시메모장 추가 호출 (번역 Alt+T 와 동일하게 마우스 드래그 선택 영역을 그대로 메모에 추가)
-            if (isLeftAltPressed && !isCtrlPressed && !isShiftPressed && !isWinPressed &&
-                (vkCode == Win32Api.VK_M || (scanCode & 0xFF) == 0x32))
-            {
-                if (!_configManager.Config.EnableConsultationMemo)
-                {
-                    return Win32Api.CallNextHookEx(_hookId, nCode, wParam, lParam);
-                }
-                Win32Api.keybd_event(0xFC, 0, 0, UIntPtr.Zero);
-                Win32Api.keybd_event(0xFC, 0, Win32Api.KEYEVENTF_KEYUP, UIntPtr.Zero);
-                IntPtr fgHwnd = Win32Api.GetForegroundWindow();
-                MemoAddRequested?.Invoke(null, string.Empty, fgHwnd, 0);
                 return (IntPtr)1;
             }
 
@@ -416,13 +401,31 @@ public class KeyboardHookService : IDisposable
                     _memoSlashArmed = false;
                     if (vkCode == Win32Api.VK_M)
                     {
-                        // \+M 입력 시에도 타이핑 버퍼 삭제 대신 드래그 선택된 텍스트를 캡처하여 임시메모장에 담음 (앞의 '\' 1글자만 백스페이스로 제거)
-                        while (_keyChannel.Reader.TryRead(out _)) { }
+                        // \+M 입력 전에 채널에 대기 중인 타이핑 키들을 먼저 동기 플러시하여 방금 친 단어가 누락되지 않도록 보장
+                        while (_keyChannel.Reader.TryRead(out var pending))
+                        {
+                            ProcessBufferedKeyDown(pending.VkCode, pending.IsShift, pending.Hwnd, skipPositionCheck: true);
+                        }
+
+                        string typedWord = !string.IsNullOrWhiteSpace(_lastNonSlashWord)
+                            ? _lastNonSlashWord
+                            : _buffer.GetHangulText().Trim().TrimStart('\\', '/').Trim();
+
+                        TemplateItem? bestCandidate = null;
+                        lock (_lock)
+                        {
+                            if (_currentCandidates.Count > 0)
+                                bestCandidate = _currentCandidates[0];
+                        }
+
                         _lastNonSlashWord = string.Empty;
                         _buffer.Clear();
                         LastRecognizedToken = string.Empty;
                         ClearCandidates(cancelAi: true);
-                        MemoAddRequested?.Invoke(null, string.Empty, currentFgHwnd, 1);
+
+                        // typedWord가 있으면 방금 친 단어 + '\' 1글자를 지우고 임시메모에 담음 (단어가 없으면 '\' 1글자만 지우고 드래그 선택 캡처 폴백)
+                        int bsCount = !string.IsNullOrWhiteSpace(typedWord) ? typedWord.Length + 1 : 1;
+                        MemoAddRequested?.Invoke(bestCandidate, typedWord, currentFgHwnd, bsCount);
                         return (IntPtr)1;
                     }
                     if (vkCode == Win32Api.VK_V)
