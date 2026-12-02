@@ -45,11 +45,46 @@ public static class OcrService
 
             try
             {
+                string[] modelFiles =
+                {
+                    "ch_PP-OCRv5_mobile_det.onnx",
+                    "ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
+                    "korean_PP-OCRv5_rec_mobile_infer.onnx",
+                    "ppocrv5_korean_dict.txt"
+                };
+
                 string ocrDir = Path.Combine(AppContext.BaseDirectory, "Assets", "Ocr");
-                string detPath = Path.Combine(ocrDir, "ch_PP-OCRv5_mobile_det.onnx");
-                string clsPath = Path.Combine(ocrDir, "ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx");
-                string recPath = Path.Combine(ocrDir, "korean_PP-OCRv5_rec_mobile_infer.onnx");
-                string keysPath = Path.Combine(ocrDir, "ppocrv5_korean_dict.txt");
+                if (!modelFiles.All(f => File.Exists(Path.Combine(ocrDir, f))))
+                {
+                    ocrDir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "ChatHelper",
+                        "Ocr");
+                    Directory.CreateDirectory(ocrDir);
+
+                    var asm = typeof(OcrService).Assembly;
+                    var resNames = asm.GetManifestResourceNames();
+                    foreach (var file in modelFiles)
+                    {
+                        string dstPath = Path.Combine(ocrDir, file);
+                        if (File.Exists(dstPath)) continue;
+                        string? resName = resNames.FirstOrDefault(n => n.EndsWith("." + file, StringComparison.OrdinalIgnoreCase));
+                        if (resName != null)
+                        {
+                            using var stream = asm.GetManifestResourceStream(resName);
+                            if (stream != null)
+                            {
+                                using var fs = new FileStream(dstPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                                stream.CopyTo(fs);
+                            }
+                        }
+                    }
+                }
+
+                string detPath = Path.Combine(ocrDir, modelFiles[0]);
+                string clsPath = Path.Combine(ocrDir, modelFiles[1]);
+                string recPath = Path.Combine(ocrDir, modelFiles[2]);
+                string keysPath = Path.Combine(ocrDir, modelFiles[3]);
 
                 if (!File.Exists(detPath) || !File.Exists(clsPath) || !File.Exists(recPath) || !File.Exists(keysPath))
                 {

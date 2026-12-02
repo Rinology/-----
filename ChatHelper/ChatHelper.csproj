@@ -20,12 +20,7 @@
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\app.png" />
     <Resource Include="Assets\Fonts\*.ttf" />
-    <None Update="Assets\app.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Assets\Ocr\**">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
+    <EmbeddedResource Include="Assets\Ocr\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -34,11 +29,12 @@
 
   <Target Name="CleanSensitiveFilesFromPublish" AfterTargets="Publish;CopyFilesToPublishDirectory">
     <ItemGroup>
-      <SensitivePublishFiles Include="$(PublishDir)config.json;$(PublishDir)*.log;$(PublishDir)*.csv;$(PublishDir).env;$(PublishDir)*.tmp;$(PublishDir)runtimes\win-x64\native\*.lib" />
+      <SensitivePublishFiles Include="$(PublishDir)config.json;$(PublishDir)*.log;$(PublishDir)*.csv;$(PublishDir).env;$(PublishDir)*.tmp;$(PublishDir)*.lib;$(PublishDir)runtimes\win-x64\native\*.lib" />
       <NonWindowsRuntimes Include="$(PublishDir)runtimes\android;$(PublishDir)runtimes\ios;$(PublishDir)runtimes\linux-arm;$(PublishDir)runtimes\linux-arm64;$(PublishDir)runtimes\linux-loongarch64;$(PublishDir)runtimes\linux-musl-arm;$(PublishDir)runtimes\linux-musl-arm64;$(PublishDir)runtimes\linux-musl-loongarch64;$(PublishDir)runtimes\linux-musl-riscv64;$(PublishDir)runtimes\linux-musl-x64;$(PublishDir)runtimes\linux-riscv64;$(PublishDir)runtimes\linux-x64;$(PublishDir)runtimes\linux-x86;$(PublishDir)runtimes\osx-arm64;$(PublishDir)runtimes\osx;$(PublishDir)runtimes\tizen;$(PublishDir)runtimes\maccatalyst;$(PublishDir)runtimes\tvos;$(PublishDir)runtimes\win-arm64;$(PublishDir)runtimes\win-x86" />
     </ItemGroup>
     <Delete Files="@(SensitivePublishFiles)" />
     <RemoveDir Directories="$(PublishDir)models;$(PublishDir)Assets\Fonts;@(NonWindowsRuntimes)" />
+    <RemoveDir Directories="$(PublishDir)Assets" Condition="'$(PublishSingleFile)' == 'true'" />
   </Target>
 
 </Project>
