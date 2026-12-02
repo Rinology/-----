@@ -621,7 +621,8 @@ public class KeyboardHookService : IDisposable
                 (isSlashHeld || _triggerArmed) &&
                 vkCode >= Win32Api.VK_1 && vkCode <= Win32Api.VK_9)
             {
-                int index = vkCode - Win32Api.VK_1;
+                // 기본 답변(index 0)은 Tab, 2~10번째 후보(index 1~9)는 1~9번 키로 매핑
+                int index = (vkCode - Win32Api.VK_1) + 1;
                 if (index < _currentCandidates.Count)
                 {
                     CompleteSelection(_currentCandidates[index], _currentMatchedLen);

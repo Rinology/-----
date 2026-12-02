@@ -20,6 +20,10 @@
   - **제어판 > 디자인 & 표시**에서 `가로형 멀티 추천 바`와 **`세로형 리스트 (중간·변수·완성 구분)`**(`DisplayMode="VerticalBar"`)을 자유롭게 선택하고 우측 실시간 미리보기로 즉시 확인 가능.
 - **단어 뒤 `?` 접미어로 중간 대답 전용 필터링 ([KeyboardHookService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/KeyboardHookService.cs), [ConsultationMemoService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/ConsultationMemoService.cs))**:
   - `배터리?`, `as?`처럼 키워드 뒤에 `?`를 붙이면 중간 대답(`Category`에 `중간`/`질문`/`확인`, `Keyword`가 `q_` 시작/`?` 끝, 또는 `Title`에 `[질문]`/`[확인]`/`[중간]`/`[1~3단계]`)만 깔끔하게 필터링되어 표시되며, 선택 시 `?`까지 함께 치환됨.
+- **추천 알약 번호 매핑 개선 (`[Tab]` + `[1]`~`[9]`) ([KeyboardHookService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/KeyboardHookService.cs), [SuggestionBar.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/SuggestionBar.xaml.cs))**:
+  - 최대 10개 후보 표시 시 기존 `[Tab], [2]~[9]` 구조에서 10번째 후보를 숫자 키로 선택할 수 없던 문제를 개선해, 기본 답변(1번째)은 **`[Tab]`**, 나머지 2~10번째 후보는 **`[1]`~`[9]`**로 매핑해 10개 모두 키보드로 선택 가능하도록 변경.
+- **단일 실행 파일(`ChatGENIE.exe`) 압축 배포 지원 ([ChatHelper.csproj](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/ChatHelper.csproj), [OcrService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/OcrService.cs))**:
+  - `Assets/Ocr` ONNX 모델을 실행 파일 리소스로 내장하고 최초 실행 시 `%LocalAppData%\ChatHelper\Ocr\`로 자동 추출하도록 개선해 `publish/`에 `ChatGENIE.exe` 단독 파일만 남도록 구성.
 - **GAS 재배포 필요 여부**: 불필요.
 
 ---

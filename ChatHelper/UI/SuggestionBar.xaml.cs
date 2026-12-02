@@ -467,7 +467,7 @@ public partial class SuggestionBar : Window
                 for (int i = 0; i < visibleSheetItems.Count; i++)
                 {
                     var item = visibleSheetItems[i];
-                    string keyHint = (i == 0) ? tabKeyHint : $"{i + 1}";
+                    string keyHint = (i == 0) ? tabKeyHint : $"{i}";
                     bool hasVars = ConsultationMemoService.ContainsPlaceholders(item.Content);
                     bool isMid = ConsultationMemoService.IsMidConversationTemplate(item);
 

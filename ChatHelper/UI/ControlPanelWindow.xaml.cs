@@ -589,7 +589,7 @@ public partial class ControlPanelWindow : Window
 
             for (int i = 0; i < count; i++)
             {
-                string keyHint = i == 0 ? "Tab" : (useNum ? $"{i + 1}" : $"후보{i + 1}");
+                string keyHint = i == 0 ? "Tab" : (useNum ? $"{i}" : $"후보{i}");
                 bool isMidSample = (i == 1);
                 bool isVarSample = (i == 2);
                 var chip = new Border
