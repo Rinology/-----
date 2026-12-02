@@ -290,6 +290,12 @@ public static class TemplateManagerTests
             bool singleLineMerged = ConsultationMemoService.MergeSelectedEntries(mergeList, new[] { 0, 1 }, " ");
             Assert(singleLineMerged && mergeList.Count == 1 && mergeList[0].Content == "456-8280-8146\n456-8280-8161 중간 유지 메모",
                 $"Single line merge mismatch: '{mergeList[0].Content}'");
+
+            // 중간 대답(질문/확인/단계) 판별 테스트
+            Assert(ConsultationMemoService.IsMidConversationTemplate(new TemplateItem { Category = "중간", Title = "배터리 확인" }), "Category '중간' must be detected");
+            Assert(ConsultationMemoService.IsMidConversationTemplate(new TemplateItem { Keyword = "q_as", Title = "증상 요청" }), "Keyword 'q_' must be detected");
+            Assert(ConsultationMemoService.IsMidConversationTemplate(new TemplateItem { Title = "[1단계] 사진 요청", Category = "AS" }), "Title '[1단계]' must be detected");
+            Assert(!ConsultationMemoService.IsMidConversationTemplate(new TemplateItem { Keyword = "bd1", Title = "배송 안내", Category = "배송" }), "Normal complete answer must not be mid-conversation");
         }
         finally
         {

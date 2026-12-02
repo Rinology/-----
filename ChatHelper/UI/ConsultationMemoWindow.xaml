@@ -96,6 +96,11 @@
 
                 <!-- 누적된 스무고개 키워드 칩 바 -->
                 <WrapPanel x:Name="KeywordChipsPanel" Margin="0,6,0,0" Visibility="Collapsed"/>
+
+                <!-- 카테고리 필터 칩 바 (Tab / Shift+Tab 전환) -->
+                <ScrollViewer x:Name="CategoryScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,6,0,0">
+                    <StackPanel x:Name="CategoryPanel" Orientation="Horizontal"/>
+                </ScrollViewer>
             </StackPanel>
 
             <!-- 3. 중앙 2단 영역 (좌: 스무고개 DB 후보 / 우: 달아둔 상담 메모 보드) -->
@@ -181,6 +186,7 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
                                         <Border Grid.Column="0" Background="{DynamicResource ThemeAccent}" BorderBrush="{DynamicResource ThemeAccentBorder}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,5,0" VerticalAlignment="Center">
@@ -190,15 +196,19 @@
                                             <TextBlock Text="{Binding Category}" Foreground="{DynamicResource ThemeSubText}" FontSize="10.5"/>
                                         </Border>
                                         <TextBlock Grid.Column="2" Text="{Binding Title}" Foreground="{DynamicResource ThemeText}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <Button Grid.Column="3" Content="✏️ 수정" Padding="7,2" Margin="0,0,4,0" FontSize="10.5" FontWeight="SemiBold"
+                                        <Button Grid.Column="3" Content="⚡" Padding="6,2" Margin="0,0,4,0" FontSize="11" FontWeight="Bold"
+                                                Background="#FEF9C3" Foreground="#854D0E" BorderBrush="#FDE047" BorderThickness="1"
+                                                Cursor="Hand" Tag="{Binding}" ToolTip="이 답변 1개만 채팅창에 즉시 입력 (Shift+Enter)"
+                                                Click="BtnInstantPasteCandidate_Click"/>
+                                        <Button Grid.Column="4" Content="✏️ 수정" Padding="7,2" Margin="0,0,4,0" FontSize="10.5" FontWeight="SemiBold"
                                                 Background="#EFF6FF" Foreground="#1D4ED8" BorderBrush="#93C5FD" BorderThickness="1"
                                                 Cursor="Hand" Tag="{Binding}" ToolTip="이 템플릿을 Xenie 안에서 바로 수정하거나 삭제합니다"
                                                 Click="BtnEditCandidateInXenie_Click"/>
-                                        <Button Grid.Column="4" Content="+ 담기" Padding="8,2" FontSize="11" FontWeight="SemiBold"
+                                        <Button Grid.Column="5" Content="+ 담기" Padding="8,2" FontSize="11" FontWeight="SemiBold"
                                                 Background="#ECFDF5" Foreground="#065F46" BorderBrush="#6EE7B7" BorderThickness="1"
                                                 Cursor="Hand" Tag="{Binding}" Click="BtnAddCandidateToMemo_Click"/>
 
-                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="5" Text="{Binding Content}" Foreground="{DynamicResource ThemeSubText}" FontSize="11.5" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="6" Text="{Binding Content}" Foreground="{DynamicResource ThemeSubText}" FontSize="11.5" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -386,8 +396,8 @@
             <!-- 5. 하단 액션 바 -->
             <Grid Grid.Row="4" Margin="14,0,14,0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <TextBlock VerticalAlignment="Center"
-                           Text="후보이동(↑/↓) · 좁히기/담기(Enter) · 최종입력(\+F / Ctrl+Shift+Enter) · 닫기(Esc)"
-                           Foreground="{DynamicResource ThemeSubText}" FontSize="11" FontFamily="pack://application:,,,/ChatGENIE;component/Assets/Fonts/#Paperlogy"/>
+                           Text="Tab 카테고리 · ↑/↓ 이동 · Enter 좁히기/담기 · Shift+Enter 바로입력 · Ctrl+Enter 최종완성 · Esc 닫기"
+                           Foreground="{DynamicResource ThemeSubText}" FontSize="10.5" FontFamily="pack://application:,,,/ChatGENIE;component/Assets/Fonts/#Paperlogy"/>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button Content="📋 전체 복사"

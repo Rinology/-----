@@ -1054,46 +1054,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OpenQuickSearch() => OpenQuickSearch(null);
+    private void OpenQuickSearch() => OpenConsultationMemo(null);
 
-    private void OpenQuickSearch(IntPtr? targetHwnd)
-    {
-        _hookService.ClearAll();
-        _suggestionBar.Hide();
-        IntPtr hwnd = targetHwnd.HasValue && targetHwnd.Value != IntPtr.Zero
-            ? targetHwnd.Value
-            : Win32Api.GetForegroundWindow();
-
-        if (Win32Api.IsValidTargetWindow(hwnd))
-        {
-            _hookService.RememberTargetWindow(hwnd);
-        }
-        else if (_hookService.LastTargetHwnd != IntPtr.Zero)
-        {
-            hwnd = _hookService.LastTargetHwnd;
-        }
-
-        if (_quickSearchWindow == null || !_quickSearchWindow.IsLoaded)
-        {
-            _quickSearchWindow = new QuickSearchWindow(_templateManager, _configManager);
-            _quickSearchWindow.ItemSelected += (item, target) =>
-            {
-                IntPtr dst = Win32Api.IsValidTargetWindow(target) ? target : _hookService.LastTargetHwnd;
-                Task.Run(() => TextInjectionService.FastPasteText(item.Content, dst));
-            };
-        }
-
-        try
-        {
-            AppLogger.Info("MainWindow", $"OpenQuickSearch 호출 (target=0x{hwnd.ToInt64():X})");
-            _quickSearchWindow.ShowAtCursor(hwnd);
-        }
-        catch (Exception ex)
-        {
-            AppLogger.Error("MainWindow", "QuickSearchWindow 열기 실패", ex);
-            AddStatusLog($"❌ Alt+Q 검색창 열기 실패: {ex.Message}");
-        }
-    }
+    private void OpenQuickSearch(IntPtr? targetHwnd) => OpenConsultationMemo(targetHwnd);
 
     private bool _isMagneticDocked = false;
     private bool _dockedOnRight = true;

@@ -746,6 +746,7 @@ public class KeyboardHookService : IDisposable
             else if (vkCode == Win32Api.VK_ADD) inputChar = '+';
             else if (vkCode == Win32Api.VK_SUBTRACT || (vkCode == Win32Api.VK_OEM_MINUS && !isShiftPressed)) inputChar = '-';
             else if (vkCode == Win32Api.VK_DIVIDE || (vkCode == Win32Api.VK_OEM_2 && !isShiftPressed)) inputChar = '/';
+            else if (vkCode == Win32Api.VK_OEM_2 && isShiftPressed) inputChar = '?';
             else if (vkCode == Win32Api.VK_DECIMAL || (vkCode == Win32Api.VK_OEM_PERIOD && !isShiftPressed)) inputChar = '.';
             else if (vkCode == Win32Api.VK_OEM_PLUS) inputChar = isShiftPressed ? '+' : '=';
             else if (vkCode == Win32Api.VK_OEM_5)
@@ -833,42 +834,62 @@ public class KeyboardHookService : IDisposable
             return;
         }
 
-        // 1. 영문 단축키 즉시 매칭 (예: qa, \dz, /dz, ed) — 단어 전용, 번역 미호출
-        var list = _templateManager.FindMatchingCandidates(raw, out int matchedLen);
+        // 1. 영문 단축키 즉시 매칭 (예: qa, \dz, /dz, ed, as?) — 단어 뒤 '?'는 중간 대답만 필터링
+        string trimmedRaw = raw.Trim();
+        bool midOnlyFilter = trimmedRaw.EndsWith('?');
+        string searchRaw = midOnlyFilter ? trimmedRaw.TrimEnd('?').Trim() : trimmedRaw;
+
+        var list = _templateManager.FindMatchingCandidates(searchRaw, out int matchedLen);
+        if (midOnlyFilter)
+        {
+            list = list.Where(ConsultationMemoService.IsMidConversationTemplate).ToList();
+            if (list.Count > 0) matchedLen += 1; // '?' 포함 길이
+        }
         if (list.Count > 0)
         {
-            LastRecognizedToken = raw.Trim();
+            LastRecognizedToken = trimmedRaw;
             RecognitionStateChanged?.Invoke(LastRecognizedToken, "MATCH");
             ShowCandidateList(list, matchedLen, isNaturalLanguage: false);
             return;
         }
 
-        // 2. 한글 입력: 스프레드시트 키워드 검색 전용 (영문 번역은 Alt+T 드래그 선택으로 명확하게 분리)
-        string hangul = hangulFull.Trim().TrimStart('\\', '/');
+        // 2. 한글 입력: 스프레드시트 키워드 검색 전용 (단어 뒤 '?' 입력 시 중간 대답만 필터링)
+        string hangulRaw = hangulFull.Trim().TrimStart('\\', '/');
+        bool hangulMidOnly = hangulRaw.EndsWith('?');
+        string hangul = hangulMidOnly ? hangulRaw.TrimEnd('?').Trim() : hangulRaw;
         if (!string.IsNullOrWhiteSpace(hangul) && hangul.Length >= 2)
         {
             var hangulList = _templateManager.FindMatchingCandidates(hangul, out int hMatchedLen);
+            if (hangulMidOnly)
+            {
+                hangulList = hangulList.Where(ConsultationMemoService.IsMidConversationTemplate).ToList();
+                if (hangulList.Count > 0) hMatchedLen += 1;
+            }
             if (hangulList.Count > 0)
             {
-                LastRecognizedToken = hangul;
+                LastRecognizedToken = hangulRaw;
                 RecognitionStateChanged?.Invoke(LastRecognizedToken, "MATCH");
                 ShowCandidateList(hangulList, hMatchedLen, isNaturalLanguage: true);
                 return;
             }
 
-            var fuzzyPills = _suggestionEngine.SearchRelatedPills(hangul, maxResults: 5);
+            var fuzzyPills = _suggestionEngine.SearchRelatedPills(hangul, maxResults: hangulMidOnly ? 20 : 10);
+            if (hangulMidOnly)
+            {
+                fuzzyPills = fuzzyPills.Where(ConsultationMemoService.IsMidConversationTemplate).Take(10).ToList();
+            }
             if (fuzzyPills.Count > 0)
             {
-                LastRecognizedToken = hangul;
+                LastRecognizedToken = hangulRaw;
                 RecognitionStateChanged?.Invoke(LastRecognizedToken, "MATCH");
-                ShowCandidateList(fuzzyPills, hangul.Length, isNaturalLanguage: true);
+                ShowCandidateList(fuzzyPills, hangulRaw.Length, isNaturalLanguage: true);
                 return;
             }
 
             // 매칭된 키워드가 없으면 [미일치] 알림 표시
-            LastRecognizedToken = hangul;
+            LastRecognizedToken = hangulRaw;
             ClearCandidates(cancelAi: true);
-            RecognitionStateChanged?.Invoke(hangul, "UNKNOWN");
+            RecognitionStateChanged?.Invoke(hangulRaw, "UNKNOWN");
             _autoHideTimer.Change(2500, Timeout.Infinite);
             return;
         }

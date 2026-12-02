@@ -320,6 +320,36 @@ public static class ConsultationMemoService
     public static bool ContainsPlaceholders(string? text)
         => !string.IsNullOrEmpty(text) && PlaceholderRegex.IsMatch(text);
 
+    /// <summary>
+    /// 대화 중간과정(확인 질문·자료 요청·단계별 안내) 템플릿인지 판별합니다.
+    /// Category에 '중간'/'질문'/'확인' 포함, Keyword가 'q_' 시작/'?' 끝, 또는 Title에 '[질문]'/'[확인]'/'[중간]'/'[1~3단계]' 포함 시 true.
+    /// </summary>
+    public static bool IsMidConversationTemplate(TemplateItem? item)
+    {
+        if (item == null) return false;
+        string cat = item.Category?.Trim() ?? string.Empty;
+        string kw = item.Keyword?.Trim() ?? string.Empty;
+        string title = item.Title?.Trim() ?? string.Empty;
+
+        if (cat.Contains("중간", StringComparison.OrdinalIgnoreCase) ||
+            cat.Contains("질문", StringComparison.OrdinalIgnoreCase) ||
+            cat.Contains("확인", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (kw.StartsWith("q_", StringComparison.OrdinalIgnoreCase) || kw.EndsWith('?'))
+            return true;
+
+        if (title.Contains("[질문]", StringComparison.OrdinalIgnoreCase) ||
+            title.Contains("[확인]", StringComparison.OrdinalIgnoreCase) ||
+            title.Contains("[중간]", StringComparison.OrdinalIgnoreCase) ||
+            title.Contains("[1단계]", StringComparison.OrdinalIgnoreCase) ||
+            title.Contains("[2단계]", StringComparison.OrdinalIgnoreCase) ||
+            title.Contains("[3단계]", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return false;
+    }
+
     public static List<string> ExtractPlaceholderNames(string? text)
     {
         var list = new List<string>();

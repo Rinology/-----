@@ -538,8 +538,10 @@
                                         <RadioButton x:Name="RadioModeInline" GroupName="DisplayModeGroup" Content="단일 스마트 알약 툴팁 (가장 정확도 높은 1개만 간결하게 표시)" Margin="6,4" IsChecked="True" Checked="DesignOption_Changed"/>
 
                                         <StackPanel Orientation="Horizontal" Margin="6,4">
-                                            <RadioButton x:Name="RadioModeHorizontal" GroupName="DisplayModeGroup" Content="가로형 멀티 추천 바 — 최대 표시 개수:" VerticalAlignment="Center" Checked="DesignOption_Changed"/>
-                                            <ComboBox x:Name="CmbMaxCandidates" Width="72" Height="26" Margin="8,0,6,0" VerticalContentAlignment="Center" SelectionChanged="DesignOption_Changed">
+                                            <RadioButton x:Name="RadioModeHorizontal" GroupName="DisplayModeGroup" Content="가로형 멀티 추천 바" VerticalAlignment="Center" Margin="0,0,14,0" Checked="DesignOption_Changed"/>
+                                            <RadioButton x:Name="RadioModeVertical" GroupName="DisplayModeGroup" Content="세로형 리스트 (중간·변수·완성 구분)" VerticalAlignment="Center" Margin="0,0,10,0" Checked="DesignOption_Changed"/>
+                                            <TextBlock Text="최대:" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource ThemeSubText}" Margin="0,0,4,0"/>
+                                            <ComboBox x:Name="CmbMaxCandidates" Width="68" Height="26" VerticalContentAlignment="Center" SelectionChanged="DesignOption_Changed">
                                                 <ComboBoxItem Content="3개"/>
                                                 <ComboBoxItem Content="4개"/>
                                                 <ComboBoxItem Content="5개" IsSelected="True"/>

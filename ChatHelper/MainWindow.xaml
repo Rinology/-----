@@ -69,8 +69,12 @@
                                       ToolTip="업무 프로필(스프레드시트) 즉시 전환"
                                       SelectionChanged="CmbMainProfile_SelectionChanged"/>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="검색" Style="{DynamicResource ThemeDockButtonStyle}" ToolTip="빠른 검색(Alt+S)" Click="BtnQuickSearch_Click"/>
-                                <Button Content="기호" Style="{DynamicResource ThemeDockButtonStyle}" ToolTip="특수기호(Alt+X)" Click="BtnSymbolPicker_Click"/>
+                                <Button x:Name="BtnOpenCombiner" Content="Xenie" Style="{DynamicResource ThemeDockButtonStyle}" Padding="6,3"
+                                        ToolTip="Xenie 통합 빠른답변 · 메모조합 · 템플릿 편집 (Alt+S / \+N)"
+                                        Click="BtnOpenCombiner_Click"/>
+                                <Button x:Name="BtnOpenMemo" Content="임시메모" Style="{DynamicResource ThemeDockButtonStyle}" Padding="6,3"
+                                        ToolTip="임시메모 열기/드래그 담기(Alt+N) · 타이핑 단어담기(\+M) · 클립보드(\+V) · 비우기(\+C)"
+                                        Click="BtnOpenMemo_Click"/>
                                 <Button x:Name="BtnToggleMemo" Style="{DynamicResource ThemeDockButtonStyle}" Padding="6,3"
                                         ToolTip="메모 ON/OFF"
                                         Click="BtnToggleMemo_Click">
@@ -79,12 +83,7 @@
                                         <TextBlock x:Name="TxtMemoToggle" Text="메모" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeText}"/>
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="BtnOpenMemo" Content="임시메모" Style="{DynamicResource ThemeDockButtonStyle}" Padding="6,3"
-                                        ToolTip="임시메모 열기/드래그 담기(Alt+N) · 타이핑 단어담기(\+M) · 클립보드(\+V) · 비우기(\+C)"
-                                        Click="BtnOpenMemo_Click"/>
-                                <Button x:Name="BtnOpenCombiner" Content="Xenie" Style="{DynamicResource ThemeDockButtonStyle}" Padding="6,3"
-                                        ToolTip="스무고개 조합기(\+N) · 최종입력(\+F)"
-                                        Click="BtnOpenCombiner_Click"/>
+                                <Button Content="기호" Style="{DynamicResource ThemeDockButtonStyle}" ToolTip="특수기호(Alt+X)" Click="BtnSymbolPicker_Click"/>
                                 <TextBlock x:Name="LblSyncStatus" Text="↻ 0" FontSize="11" FontWeight="SemiBold"
                                            Foreground="{DynamicResource ThemeSubText}" VerticalAlignment="Center"
                                            Padding="6,4" Cursor="Hand"

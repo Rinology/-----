@@ -4,6 +4,26 @@
 
 ---
 
+## [v3.7.0] — 2026-12-02 (중간 대답 보라색 · 변수 노란색 파스텔 색칠 알약 · `?` 접미어 필터 · 세로형 추천 리스트 · Xenie+빠른답변 통합)
+
+### ✨ Added / Changed
+- **추천 알약 3색 파스텔 색칠 디자인 개편 & 세로형 좌측정렬·간결화 ([SuggestionBar.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/SuggestionBar.xaml.cs), [ModernLightTheme.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Themes/ModernLightTheme.xaml), [MinimalHudTheme.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Themes/MinimalHudTheme.xaml))**:
+  - 기존 변수의 두꺼운 하단/외곽 테두리 강조를 제거하고, 기본 파란 알약과 통일감 있는 **부드러운 파스텔 배경 색칠**로 개선.
+  - **완성 대답**: 기본 테마 색상 (별도 표기 없음)
+  - **변수 대답 (`{변수}`)**: 파스텔 노랑 색칠 (`#FEF9C3` 배경 · `#FDE047` 1px 테두리 · `#854D0E` 텍스트)
+  - **중간 대답 (`↳`)**: 파스텔 보라 색칠 (`#F3E8FF` 배경 · `#D8B4FE` 1px 테두리 · `#6B21A8` 텍스트 · `↳` 접두 표기)
+  - 세로형 리스트(`VerticalBar`)에서 버튼 텍스트가 좌측 정렬되도록 테마 `ContentPresenter` 바인딩을 보정하고, 본문 미리보기를 `18자` 이내로 축약해 시각적 방해를 최소화.
+- **`Xenie` ↔ `빠른답변(Alt+S)` 통합 ([ConsultationMemoWindow.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ConsultationMemoWindow.xaml), [ConsultationMemoWindow.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ConsultationMemoWindow.xaml.cs), [MainWindow.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/MainWindow.xaml), [MainWindow.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/MainWindow.xaml.cs))**:
+  - `Alt+S` 기본 전역 단축키가 `Xenie` 통합 창을 바로 열도록 통일하고, 메인 도킹 바 구성을 **자동완성 · Xenie(`Alt+S`) · 임시메모(`Alt+N`)** 3축으로 단순화.
+  - `Xenie` 내부에 **카테고리 필터 칩(`Tab`/`Shift+Tab` 전환 · `⭐ 최근 사용` 우선 정렬)** 과 **`⚡ 바로입력`(`Shift+Enter`)** 을 통합해 빠른 검색/입력, 템플릿 추가·수정·삭제, 메모 조합·완성 문장 입력을 한 곳에서 모두 처리 가능.
+- **제어판 가로형 / 세로형 멀티 추천 알약 선택 추가 ([ControlPanelWindow.xaml](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ControlPanelWindow.xaml), [ControlPanelWindow.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/ControlPanelWindow.xaml.cs), [SuggestionBar.xaml.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/UI/SuggestionBar.xaml.cs))**:
+  - **제어판 > 디자인 & 표시**에서 `가로형 멀티 추천 바`와 **`세로형 리스트 (중간·변수·완성 구분)`**(`DisplayMode="VerticalBar"`)을 자유롭게 선택하고 우측 실시간 미리보기로 즉시 확인 가능.
+- **단어 뒤 `?` 접미어로 중간 대답 전용 필터링 ([KeyboardHookService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/KeyboardHookService.cs), [ConsultationMemoService.cs](file:///C:/Users/taerin/Desktop/채팅도우미/ChatHelper/Services/ConsultationMemoService.cs))**:
+  - `배터리?`, `as?`처럼 키워드 뒤에 `?`를 붙이면 중간 대답(`Category`에 `중간`/`질문`/`확인`, `Keyword`가 `q_` 시작/`?` 끝, 또는 `Title`에 `[질문]`/`[확인]`/`[중간]`/`[1~3단계]`)만 깔끔하게 필터링되어 표시되며, 선택 시 `?`까지 함께 치환됨.
+- **GAS 재배포 필요 여부**: 불필요.
+
+---
+
 ## [v3.6.0] — 2026-11-29 (환경설정 ↔ 템플릿 수정 UX 분리 · Xenie 인라인 템플릿 편집기 통합 · 임시메모 선택 합치기 · `Alt+N`/`\+M` 단축키 통일 · 마우스 알약 위치 및 디자인 즉시 반영 수정)
 
 ### ✨ Added / Changed

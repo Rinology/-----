@@ -25,6 +25,8 @@ public partial class ConsultationMemoWindow : Window
     private bool _suppressPreviewRebuild = false;
     private bool _navigatedCandidateList = false;
     private bool _hasCustomPosition = false;
+    private string _selectedCategory = "전체";
+    private const string RecentCategoryName = "⭐ 최근 사용";
 
     public void SetExternalStickyMemos(IReadOnlyList<MemoEntry>? stickyMemos)
     {
@@ -246,6 +248,7 @@ public partial class ConsultationMemoWindow : Window
             Top = workArea.Top + (workArea.Height - Height) / 2.0;
         }
 
+        BuildCategoryChips();
         RefreshCandidates();
         RenderMemoEntries();
 
@@ -294,19 +297,138 @@ public partial class ConsultationMemoWindow : Window
         timer.Start();
     }
 
+    private List<string> GetDisplayCategories()
+    {
+        var cats = _templateManager.GetCategories();
+        var recent = _configManager.Config.RecentKeywords;
+        if (recent != null && recent.Count > 0)
+        {
+            int insertIdx = cats.Count > 0 && cats[0] == "전체" ? 1 : 0;
+            cats.Insert(insertIdx, RecentCategoryName);
+        }
+        return cats;
+    }
+
+    private void BuildCategoryChips()
+    {
+        if (CategoryPanel == null) return;
+        CategoryPanel.Children.Clear();
+        var cats = GetDisplayCategories();
+
+        foreach (var cat in cats)
+        {
+            bool isSelected = string.Equals(cat, _selectedCategory, StringComparison.OrdinalIgnoreCase);
+            var btn = new Button
+            {
+                Content = isSelected ? $"✔ {cat}" : cat,
+                Style = TryFindResource("ThemeButtonStyle") as Style,
+                Margin = new Thickness(0, 0, 5, 0),
+                Padding = new Thickness(9, 3, 9, 3),
+                FontSize = 11,
+                FontFamily = ChatHelper.Constants.ThemeColors.AppFontFamily,
+                FontWeight = isSelected ? FontWeights.Bold : FontWeights.Normal,
+                Cursor = Cursors.Hand,
+                Background = isSelected
+                    ? (Brush)(TryFindResource("ThemeAccent") ?? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#DBEAFE")))
+                    : (Brush)(TryFindResource("ThemeSurfaceBg") ?? Brushes.White),
+                Foreground = isSelected
+                    ? (Brush)(TryFindResource("ThemeAccentText") ?? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1E3A8A")))
+                    : (Brush)(TryFindResource("ThemeText") ?? Brushes.Black),
+                BorderBrush = isSelected
+                    ? (Brush)(TryFindResource("ThemeAccentBorder") ?? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#93C5FD")))
+                    : (Brush)(TryFindResource("ThemeBorder") ?? Brushes.LightGray),
+                BorderThickness = new Thickness(1),
+                Focusable = false
+            };
+            btn.Click += (s, e) =>
+            {
+                _selectedCategory = cat;
+                BuildCategoryChips();
+                RefreshCandidates();
+                TxtKeywordInput.Focus();
+            };
+            CategoryPanel.Children.Add(btn);
+            if (isSelected)
+            {
+                btn.Loaded += (_, _) => btn.BringIntoView();
+                if (btn.IsLoaded) btn.BringIntoView();
+            }
+        }
+    }
+
+    private void CycleCategory(bool forward)
+    {
+        var cats = GetDisplayCategories();
+        if (cats.Count == 0) return;
+
+        int idx = cats.FindIndex(c => string.Equals(c, _selectedCategory, StringComparison.OrdinalIgnoreCase));
+        if (idx < 0) idx = 0;
+        idx = forward ? (idx + 1) % cats.Count : (idx - 1 + cats.Count) % cats.Count;
+
+        _selectedCategory = cats[idx];
+        BuildCategoryChips();
+        RefreshCandidates();
+        TxtKeywordInput.Focus();
+    }
+
     private void RefreshCandidates()
     {
         _navigatedCandidateList = false;
         string input = TxtKeywordInput.Text?.Trim() ?? string.Empty;
-        var filtered = ConsultationMemoService.FilterTemplates(_templateManager.Templates, _keywordChips, input);
+        var recent = _configManager.Config.RecentKeywords ?? new List<string>();
+        IEnumerable<TemplateItem> baseItems = _templateManager.Templates;
+
+        if (_selectedCategory == RecentCategoryName)
+        {
+            var matchedRecent = recent
+                .Select(kw => _templateManager.Templates.FirstOrDefault(t => string.Equals(t.Keyword, kw, StringComparison.OrdinalIgnoreCase)))
+                .Where(t => t != null)
+                .Cast<TemplateItem>()
+                .ToList();
+            baseItems = matchedRecent;
+        }
+        else if (!string.Equals(_selectedCategory, "전체", StringComparison.OrdinalIgnoreCase))
+        {
+            baseItems = _templateManager.Templates.Where(t =>
+                string.Equals(t.Category?.Trim(), _selectedCategory.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
+
+        var filtered = ConsultationMemoService.FilterTemplates(baseItems, _keywordChips, input);
+
+        // 스마트 폴백: 특정 카테고리에서 0건이면 전체에서 검색
+        if (filtered.Count == 0 && !string.Equals(_selectedCategory, "전체", StringComparison.OrdinalIgnoreCase) &&
+            (_keywordChips.Count > 0 || !string.IsNullOrEmpty(input)))
+        {
+            var fallback = ConsultationMemoService.FilterTemplates(_templateManager.Templates, _keywordChips, input);
+            if (fallback.Count > 0)
+            {
+                LstCandidates.ItemsSource = fallback;
+                LstCandidates.SelectedIndex = 0;
+                TxtCandidateHint.Text = $"💡 '{_selectedCategory}'에 없어 '전체' 검색 결과({fallback.Count}건)를 표시합니다.";
+                return;
+            }
+        }
+
+        // 검색어·칩이 없을 때는 최근 사용한 템플릿 우선 배치
+        if (_keywordChips.Count == 0 && string.IsNullOrEmpty(input) && recent.Count > 0 && _selectedCategory != RecentCategoryName)
+        {
+            filtered = filtered
+                .OrderBy(t =>
+                {
+                    int rIdx = recent.FindIndex(kw => string.Equals(kw, t.Keyword, StringComparison.OrdinalIgnoreCase));
+                    return rIdx >= 0 ? rIdx : int.MaxValue;
+                })
+                .ToList();
+        }
+
         LstCandidates.ItemsSource = filtered;
         if (filtered.Count > 0)
             LstCandidates.SelectedIndex = 0;
 
         if (_keywordChips.Count == 0 && string.IsNullOrEmpty(input))
-            TxtCandidateHint.Text = $"🔍 키워드 · 제목 · 본문 문장으로 검색해 후보를 좁히세요 (전체 {filtered.Count}건)";
+            TxtCandidateHint.Text = $"🔍 [{_selectedCategory}] {filtered.Count}건 (Tab 카테고리 전환 · ⚡ 바로입력)";
         else
-            TxtCandidateHint.Text = $"🎯 검색 조건 [{string.Join(" + ", _keywordChips.Concat(string.IsNullOrEmpty(input) ? Array.Empty<string>() : new[] { input }))}] → {filtered.Count}건 일치";
+            TxtCandidateHint.Text = $"🎯 [{_selectedCategory}] {string.Join(" + ", _keywordChips.Concat(string.IsNullOrEmpty(input) ? Array.Empty<string>() : new[] { input }))} → {filtered.Count}건";
     }
 
     private void RenderKeywordChips()
@@ -806,6 +928,34 @@ public partial class ConsultationMemoWindow : Window
         TxtKeywordInput.Focus();
     }
 
+    private void BtnInstantPasteCandidate_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is TemplateItem item)
+        {
+            InstantPasteCandidate(item);
+        }
+    }
+
+    private void InstantPasteCandidate(TemplateItem item)
+    {
+        if (item == null || string.IsNullOrWhiteSpace(item.Content)) return;
+
+        if (!string.IsNullOrWhiteSpace(item.Keyword))
+        {
+            var recent = _configManager.Config.RecentKeywords ?? new List<string>();
+            recent.RemoveAll(k => string.Equals(k, item.Keyword, StringComparison.OrdinalIgnoreCase));
+            recent.Insert(0, item.Keyword);
+            if (recent.Count > 10) recent.RemoveRange(10, recent.Count - 10);
+            _configManager.Config.RecentKeywords = recent;
+            _configManager.Save();
+        }
+
+        string text = ApplyVariableValues(item.Content);
+        IntPtr dst = _targetHwnd;
+        Hide();
+        FinalTextReady?.Invoke(text, dst);
+    }
+
     private void BtnAddCandidateToMemo_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button btn && btn.Tag is TemplateItem item)
@@ -1067,6 +1217,14 @@ public partial class ConsultationMemoWindow : Window
             return;
         }
 
+        if (actualKey == Key.Tab && !TxtFinalPreview.IsFocused && TemplateEditorPanel.Visibility != Visibility.Visible)
+        {
+            bool forward = (Keyboard.Modifiers & ModifierKeys.Shift) != ModifierKeys.Shift;
+            CycleCategory(forward);
+            e.Handled = true;
+            return;
+        }
+
         if (actualKey == Key.Down || actualKey == Key.Up)
         {
             if (LstCandidates.Items.Count > 0 && !TxtFinalPreview.IsFocused)
@@ -1083,6 +1241,14 @@ public partial class ConsultationMemoWindow : Window
                 e.Handled = true;
                 return;
             }
+        }
+
+        if (actualKey == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift &&
+            !TxtFinalPreview.IsFocused && LstCandidates.SelectedItem is TemplateItem shiftItem)
+        {
+            InstantPasteCandidate(shiftItem);
+            e.Handled = true;
+            return;
         }
 
         if (actualKey == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)

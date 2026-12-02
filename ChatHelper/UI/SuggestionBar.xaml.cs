@@ -365,16 +365,36 @@ public partial class SuggestionBar : Window
                 var preview = topItem.Content.Trim().Replace("\r\n", " ").Replace("\n", " ");
                 if (preview.Length > maxPreviewLen) preview = preview[..maxPreviewLen] + "...";
                 bool topHasVars = ConsultationMemoService.ContainsPlaceholders(topItem.Content);
-                var varHighlightBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F59E0B"));
+                bool topIsMid = ConsultationMemoService.IsMidConversationTemplate(topItem);
+
+                Brush topBg = Brushes.Transparent;
+                Brush topBorder = Brushes.Transparent;
+                Brush topFg = (Brush)(TryFindResource("ThemeText") ?? Brushes.Black);
+                string topPrefix = "";
+
+                if (topIsMid)
+                {
+                    topBg = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F3E8FF"));
+                    topBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#D8B4FE"));
+                    topFg = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#6B21A8"));
+                    topPrefix = "↳ ";
+                }
+                else if (topHasVars)
+                {
+                    topBg = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FEF9C3"));
+                    topBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FDE047"));
+                    topFg = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#854D0E"));
+                }
 
                 var btn = new Button
                 {
-                    Content = $"{topItem.Title} — {preview}",
-                    Style = TryFindResource("ThemeDockButtonStyle") as Style,
-                    Foreground = (Brush)(TryFindResource("ThemeText") ?? Brushes.Black),
-                    Background = Brushes.Transparent,
-                    BorderBrush = topHasVars ? varHighlightBorder : Brushes.Transparent,
-                    BorderThickness = topHasVars ? new Thickness(0, 0, 0, 2.5) : new Thickness(0),
+                    Content = $"{topPrefix}{topItem.Title} — {preview}",
+                    Style = TryFindResource("ThemeButtonStyle") as Style,
+                    Foreground = topFg,
+                    Background = topBg,
+                    BorderBrush = topBorder,
+                    BorderThickness = (topIsMid || topHasVars) ? new Thickness(1) : new Thickness(0),
+                    Padding = badgePadding,
                     Cursor = Cursors.Hand,
                     FontSize = contentFontSize,
                     FontWeight = FontWeights.SemiBold,
@@ -384,7 +404,11 @@ public partial class SuggestionBar : Window
                 if (topHasVars)
                 {
                     var varNames = ConsultationMemoService.ExtractPlaceholderNames(topItem.Content);
-                    btn.ToolTip = $"변수 포함 템플릿 (하단 강조): {string.Join(", ", varNames.Select(v => "{" + v + "}"))}";
+                    btn.ToolTip = $"변수 포함 템플릿: {string.Join(", ", varNames.Select(v => "{" + v + "}"))}";
+                }
+                else if (topIsMid)
+                {
+                    btn.ToolTip = "대화 중간과정(확인/질문) 템플릿";
                 }
                 btn.Click += (s, e) => SelectItem(topItem);
                 ItemsPanel.Children.Add(btn);
@@ -409,43 +433,108 @@ public partial class SuggestionBar : Window
             }
             else
             {
+                bool isVertical = string.Equals(mode, "VerticalBar", StringComparison.OrdinalIgnoreCase);
+
                 var accentBrush = (Brush)(TryFindResource("ThemeAccent") ?? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#DBEAFE")));
                 var accentBorder = (Brush)(TryFindResource("ThemeAccentBorder") ?? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#93C5FD")));
                 var accentText = (Brush)(TryFindResource("ThemeAccentText") ?? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1E3A8A")));
                 var kbdBg = (Brush)(TryFindResource("ThemeKbdBg") ?? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F1F5F9")));
                 var borderBrush = (Brush)(TryFindResource("ThemeBorder") ?? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#CBD5E1")));
+                var defaultText = (Brush)(TryFindResource("ThemeText") ?? Brushes.Black);
                 var btnStyle = TryFindResource("ThemeButtonStyle") as Style;
 
-                var varAccentBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F59E0B"));
+                var varBg = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FEF9C3"));
+                var varBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FDE047"));
+                var varText = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#854D0E"));
+
+                var midBg = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F3E8FF"));
+                var midBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#D8B4FE"));
+                var midText = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#6B21A8"));
+
+                Panel container = ItemsPanel;
+                if (isVertical)
+                {
+                    var verticalStack = new StackPanel
+                    {
+                        Orientation = Orientation.Vertical,
+                        MinWidth = Math.Min(360, 220 + scale * 25),
+                        MaxWidth = Math.Min(480, Math.Max(340, screenWidthForWrap * 0.34))
+                    };
+                    ItemsPanel.Children.Add(verticalStack);
+                    container = verticalStack;
+                }
+
                 for (int i = 0; i < visibleSheetItems.Count; i++)
                 {
                     var item = visibleSheetItems[i];
                     string keyHint = (i == 0) ? tabKeyHint : $"{i + 1}";
                     bool hasVars = ConsultationMemoService.ContainsPlaceholders(item.Content);
+                    bool isMid = ConsultationMemoService.IsMidConversationTemplate(item);
+
+                    Brush chipBg;
+                    Brush chipBorder;
+                    Brush chipFg;
+                    string labelPrefix = "";
+
+                    if (isMid)
+                    {
+                        chipBg = midBg;
+                        chipBorder = midBorder;
+                        chipFg = midText;
+                        labelPrefix = "↳ ";
+                    }
+                    else if (hasVars)
+                    {
+                        chipBg = varBg;
+                        chipBorder = varBorder;
+                        chipFg = varText;
+                    }
+                    else
+                    {
+                        chipBg = (i == 0) ? accentBrush : kbdBg;
+                        chipBorder = (i == 0) ? accentBorder : borderBrush;
+                        chipFg = (i == 0) ? accentText : defaultText;
+                    }
+
+                    string chipText = $"[{keyHint}] {labelPrefix}{item.Title}";
+                    if (isVertical)
+                    {
+                        string shortBody = item.Content.Trim().Replace("\r\n", " ").Replace("\n", " ");
+                        const int bodyLimit = 18;
+                        if (shortBody.Length > bodyLimit) shortBody = shortBody[..bodyLimit] + "…";
+                        if (!string.IsNullOrWhiteSpace(shortBody) && !string.Equals(shortBody, item.Title, StringComparison.Ordinal))
+                            chipText += $" — {shortBody}";
+                    }
 
                     var chip = new Button
                     {
-                        Content = $"[{keyHint}] {item.Title}",
+                        Content = chipText,
                         Style = btnStyle,
-                        Foreground = (i == 0) ? accentText : (Brush)(TryFindResource("ThemeText") ?? Brushes.Black),
-                        Background = (i == 0) ? accentBrush : kbdBg,
-                        BorderBrush = hasVars ? varAccentBorder : ((i == 0) ? accentBorder : borderBrush),
-                        BorderThickness = hasVars ? new Thickness(1.5, 1.5, 1.5, 3.5) : new Thickness(1),
-                        Margin = new Thickness(0, 0, 6, 5),
+                        Foreground = chipFg,
+                        Background = chipBg,
+                        BorderBrush = chipBorder,
+                        BorderThickness = new Thickness(1),
+                        Margin = isVertical ? new Thickness(0, 0, 0, 5) : new Thickness(0, 0, 6, 5),
                         Padding = badgePadding,
+                        HorizontalAlignment = isVertical ? HorizontalAlignment.Stretch : HorizontalAlignment.Left,
+                        HorizontalContentAlignment = isVertical ? HorizontalAlignment.Left : HorizontalAlignment.Center,
                         Cursor = Cursors.Hand,
                         FontSize = contentFontSize - 2,
                         FontFamily = ChatHelper.Constants.ThemeColors.AppFontFamily,
-                        FontWeight = (i == 0) ? FontWeights.SemiBold : FontWeights.Normal,
+                        FontWeight = (i == 0 || isMid || hasVars) ? FontWeights.SemiBold : FontWeights.Normal,
                         Focusable = false
                     };
                     if (hasVars)
                     {
                         var varNames = ConsultationMemoService.ExtractPlaceholderNames(item.Content);
-                        chip.ToolTip = $"변수 포함 템플릿 (하단/테두리 강조): {string.Join(", ", varNames.Select(v => "{" + v + "}"))}";
+                        chip.ToolTip = $"변수 포함 템플릿: {string.Join(", ", varNames.Select(v => "{" + v + "}"))}";
+                    }
+                    else if (isMid)
+                    {
+                        chip.ToolTip = "대화 중간과정(확인/질문) 템플릿";
                     }
                     chip.Click += (s, e) => SelectItem(item);
-                    ItemsPanel.Children.Add(chip);
+                    container.Children.Add(chip);
                 }
             }
         }

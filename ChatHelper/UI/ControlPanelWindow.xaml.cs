@@ -155,6 +155,8 @@ public partial class ControlPanelWindow : Window
 
         if (cfg.DisplayMode == "HorizontalBar")
             RadioModeHorizontal.IsChecked = true;
+        else if (cfg.DisplayMode == "VerticalBar")
+            RadioModeVertical.IsChecked = true;
         else if (cfg.DisplayMode == "ManualOnly")
             RadioModeManual.IsChecked = true;
         else
@@ -264,11 +266,12 @@ public partial class ControlPanelWindow : Window
 
         if (RadioSlashOnly.IsChecked == true || RadioShiftSpace.IsChecked == true)
         {
-            if (RadioModeHorizontal.IsChecked == true)
+            if (RadioModeHorizontal.IsChecked == true || RadioModeVertical?.IsChecked == true)
             {
                 RadioModeInline.IsChecked = true;
             }
             RadioModeHorizontal.IsEnabled = false;
+            if (RadioModeVertical != null) RadioModeVertical.IsEnabled = false;
             if (CmbMaxCandidates != null) CmbMaxCandidates.IsEnabled = false;
             if (ChkNumbers != null) ChkNumbers.IsEnabled = false;
             if (TxtSlashOnlyNotice != null)
@@ -282,7 +285,8 @@ public partial class ControlPanelWindow : Window
         else
         {
             RadioModeHorizontal.IsEnabled = true;
-            bool isMulti = RadioModeHorizontal.IsChecked == true;
+            if (RadioModeVertical != null) RadioModeVertical.IsEnabled = true;
+            bool isMulti = RadioModeHorizontal.IsChecked == true || RadioModeVertical?.IsChecked == true;
             if (CmbMaxCandidates != null) CmbMaxCandidates.IsEnabled = isMulti;
             if (ChkNumbers != null) ChkNumbers.IsEnabled = isMulti;
             if (TxtSlashOnlyNotice != null) TxtSlashOnlyNotice.Visibility = Visibility.Collapsed;
@@ -331,6 +335,8 @@ public partial class ControlPanelWindow : Window
             cfg.CompleteKeyMode = "SlashTab";
             if (RadioModeHorizontal?.IsChecked == true)
                 cfg.DisplayMode = "HorizontalBar";
+            else if (RadioModeVertical?.IsChecked == true)
+                cfg.DisplayMode = "VerticalBar";
             else if (RadioModeManual?.IsChecked == true)
                 cfg.DisplayMode = "ManualOnly";
             else
@@ -542,7 +548,9 @@ public partial class ControlPanelWindow : Window
 
         PreviewPillItemsPanel.Children.Clear();
         bool isManual = RadioModeManual?.IsChecked == true;
-        bool isMulti = RadioModeHorizontal?.IsChecked == true;
+        bool isHorizontal = RadioModeHorizontal?.IsChecked == true;
+        bool isVertical = RadioModeVertical?.IsChecked == true;
+        bool isMulti = isHorizontal || isVertical;
         bool useNum = ChkNumbers?.IsChecked == true;
 
         if (isManual)
@@ -563,29 +571,44 @@ public partial class ControlPanelWindow : Window
         else
         {
             int count = (CmbMaxCandidates?.SelectedIndex >= 0) ? Math.Min(4, CmbMaxCandidates.SelectedIndex + 3) : 3;
-            string[] samples = { "배송안내", "송장안내(변수)", "출고일정", "배송지변경" };
-            var varHighlightBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F59E0B"));
+            string[] samples = { "배송안내", "↳ 증상확인(중간)", "송장안내(변수)", "출고일정" };
+            var varBg = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FEF9C3"));
+            var varBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FDE047"));
+            var varText = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#854D0E"));
+            var midBg = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F3E8FF"));
+            var midBorder = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#D8B4FE"));
+            var midText = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#6B21A8"));
+
+            Panel container = PreviewPillItemsPanel;
+            if (isVertical)
+            {
+                var vStack = new StackPanel { Orientation = Orientation.Vertical, MinWidth = 220 };
+                PreviewPillItemsPanel.Children.Add(vStack);
+                container = vStack;
+            }
+
             for (int i = 0; i < count; i++)
             {
                 string keyHint = i == 0 ? "Tab" : (useNum ? $"{i + 1}" : $"후보{i + 1}");
-                bool isVarSample = (i == 1);
+                bool isMidSample = (i == 1);
+                bool isVarSample = (i == 2);
                 var chip = new Border
                 {
-                    Background = i == 0 ? accentBrush : softBrush,
-                    BorderBrush = isVarSample ? varHighlightBorder : borderBrush,
-                    BorderThickness = isVarSample ? new Thickness(1.5, 1.5, 1.5, 3.5) : new Thickness(1),
+                    Background = isMidSample ? midBg : (isVarSample ? varBg : (i == 0 ? accentBrush : softBrush)),
+                    BorderBrush = isMidSample ? midBorder : (isVarSample ? varBorder : borderBrush),
+                    BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(5),
                     Padding = chipPad,
-                    Margin = new Thickness(0, 0, 6, 4)
+                    Margin = isVertical ? new Thickness(0, 0, 0, 4) : new Thickness(0, 0, 6, 4)
                 };
                 chip.Child = new TextBlock
                 {
                     Text = $"[{keyHint}] {samples[i % samples.Length]}",
-                    Foreground = accentTextBrush,
+                    Foreground = isMidSample ? midText : (isVarSample ? varText : accentTextBrush),
                     FontSize = chipFont - 1,
-                    FontWeight = i == 0 ? FontWeights.SemiBold : FontWeights.Normal
+                    FontWeight = (i == 0 || isMidSample || isVarSample) ? FontWeights.SemiBold : FontWeights.Normal
                 };
-                PreviewPillItemsPanel.Children.Add(chip);
+                container.Children.Add(chip);
             }
         }
 
